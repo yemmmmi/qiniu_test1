@@ -1,2 +1,2 @@
-// Composables will be implemented in subsequent tasks
-export {}
+export { useRecorder } from './useRecorder'
+export type { RecordingStatus } from './useRecorder'
