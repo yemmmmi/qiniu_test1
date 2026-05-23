@@ -18,7 +18,7 @@ ALLOWED_EXTENSIONS = {".mp3", ".mp4", ".mpeg", ".mpga", ".m4a", ".wav", ".webm"}
 
 @router.post("/api/transcribe")
 @limiter.limit(settings.RATE_LIMIT)
-async def transcribe(request: Request, audio: UploadFile | None = File(default=None)):
+async def transcribe(request: Request, audio: UploadFile = File(None)):
     """
     接收音频文件并调用 OpenAI Whisper API 进行转写。
 
