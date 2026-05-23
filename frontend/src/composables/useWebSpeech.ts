@@ -28,7 +28,7 @@ export function useWebSpeech() {
    */
   function createRecognition(): SpeechRecognition | null {
     if (!SpeechRecognitionAPI) {
-      error.value = '当前浏览器不支持 Web Speech API，请使用 Chrome 浏览器'
+      error.value = '当前浏览器不支持 Web Speech API，请使用 Chrome 或 Edge 等支持此功能的浏览器'
       return null
     }
 
@@ -108,7 +108,7 @@ export function useWebSpeech() {
    */
   function startRecognition(): void {
     if (!isSupported.value) {
-      error.value = '当前浏览器不支持 Web Speech API，请使用 Chrome 浏览器'
+      error.value = '当前浏览器不支持 Web Speech API，请使用 Chrome 或 Edge 等支持此功能的浏览器'
       return
     }
 

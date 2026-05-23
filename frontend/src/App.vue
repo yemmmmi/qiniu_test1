@@ -63,7 +63,7 @@ function handleClear() {
         </button>
 
         <p v-if="!isSupported" class="warning-msg">
-          当前浏览器不支持 Web Speech API，请使用 Chrome 浏览器以获得实时语音识别功能
+          当前浏览器不支持 Web Speech API，请使用 Chrome 或 Edge 等支持此功能的浏览器
         </p>
         <p v-if="recorderError" class="error-msg">{{ recorderError }}</p>
         <p v-if="speechError" class="error-msg">{{ speechError }}</p>
