@@ -2,9 +2,12 @@
 import { computed } from 'vue'
 import type { RecordingStatus } from '../stores/app'
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   status: RecordingStatus
-}>()
+  disabled?: boolean
+}>(), {
+  disabled: false,
+})
 
 const emit = defineEmits<{
   toggle: []
@@ -32,7 +35,7 @@ const ariaLabel = computed(() => {
   }
 })
 
-const isDisabled = computed(() => props.status === 'processing')
+const isDisabled = computed(() => props.status === 'processing' || props.disabled)
 </script>
 
 <template>
