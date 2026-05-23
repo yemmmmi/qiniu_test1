@@ -1,11 +1,13 @@
 <script setup lang="ts">
-import { watch } from 'vue'
+import { watch, onMounted } from 'vue'
 import { useAppStore } from './stores/app'
 import { useRecorder } from './composables/useRecorder'
 import { useWebSpeech } from './composables/useWebSpeech'
+import { useWhisper } from './composables/useWhisper'
 import RecordButton from './components/RecordButton.vue'
 import TextDisplay from './components/TextDisplay.vue'
 import StatusIndicator from './components/StatusIndicator.vue'
+import EngineSelector from './components/EngineSelector.vue'
 
 const appStore = useAppStore()
 const { startRecording, stopRecording, recordingStatus, error: recorderError } = useRecorder()
@@ -18,6 +20,12 @@ const {
   isSupported,
   error: speechError,
 } = useWebSpeech()
+const { transcribe, checkHealth, isLoading: whisperLoading, error: whisperError } = useWhisper()
+
+// 应用启动时检测后端可用性
+onMounted(() => {
+  checkHealth()
+})
 
 // Sync composable state to Pinia store
 watch(recordingStatus, (status) => {
@@ -33,19 +41,38 @@ watch(interimText, (text) => {
 })
 
 async function handleToggle() {
-  if (recordingStatus.value === 'idle') {
+  const currentStatus = recordingStatus.value
+
+  if (currentStatus === 'idle') {
     await startRecording()
-    // 录音开始后同时启动语音识别
-    if (recordingStatus.value === 'recording' && isSupported.value) {
-      startRecognition()
+    // 录音开始后，如果是 Web Speech 引擎则同时启动语音识别
+    if (recordingStatus.value === 'recording') {
+      if (appStore.currentEngine === 'webSpeech' && isSupported.value) {
+        startRecognition()
+      }
     }
-  } else if (recordingStatus.value === 'recording') {
-    // 停止语音识别
-    stopRecognition()
+  } else if (currentStatus === 'recording') {
+    // 停止语音识别（Web Speech 模式下）
+    if (appStore.currentEngine === 'webSpeech') {
+      stopRecognition()
+    }
+
     const blob = await stopRecording()
-    console.log('录音完成，音频 Blob:', blob)
-    console.log('Blob 大小:', blob.size, 'bytes')
-    console.log('Blob 类型:', blob.type)
+
+    // Whisper 模式：将音频发送到后端
+    if (appStore.currentEngine === 'whisper') {
+      try {
+        const result = await transcribe(blob)
+        // 将 Whisper 转写结果追加到文本
+        finalText.value += result.text
+      } catch {
+        // 错误已在 useWhisper 中处理
+      }
+    } else {
+      console.log('录音完成，音频 Blob:', blob)
+      console.log('Blob 大小:', blob.size, 'bytes')
+      console.log('Blob 类型:', blob.type)
+    }
   }
 }
 
@@ -65,21 +92,35 @@ function handleClear() {
 
     <main class="app-main">
       <section class="controls-section">
+        <EngineSelector />
+
         <div class="status-row">
           <StatusIndicator :status="recordingStatus" />
           <span class="status-text">
-            {{ recordingStatus === 'idle' ? '就绪' : recordingStatus === 'recording' ? '录音中...' : '处理中...' }}
+            {{ recordingStatus === 'idle'
+              ? (whisperLoading ? '转写中...' : '就绪')
+              : recordingStatus === 'recording'
+                ? '录音中...'
+                : '处理中...' }}
           </span>
-          <span v-if="isListening" class="listening-badge">识别中</span>
+          <span v-if="isListening && appStore.currentEngine === 'webSpeech'" class="listening-badge">识别中</span>
+          <span v-if="whisperLoading" class="whisper-badge">Whisper 处理中</span>
         </div>
 
-        <RecordButton :status="recordingStatus" @toggle="handleToggle" />
+        <RecordButton :status="recordingStatus" :disabled="whisperLoading" @toggle="handleToggle" />
 
-        <p v-if="!isSupported" class="warning-msg">
+        <!-- Whisper 加载指示器 -->
+        <div v-if="whisperLoading" class="whisper-loading">
+          <div class="whisper-loading__spinner"></div>
+          <span class="whisper-loading__text">正在使用 Whisper 进行高精度转写...</span>
+        </div>
+
+        <p v-if="!isSupported && appStore.currentEngine === 'webSpeech'" class="warning-msg">
           当前浏览器不支持 Web Speech API，请使用 Chrome 或 Edge 等支持此功能的浏览器
         </p>
         <p v-if="recorderError" class="error-msg">{{ recorderError }}</p>
-        <p v-if="speechError" class="error-msg">{{ speechError }}</p>
+        <p v-if="speechError && appStore.currentEngine === 'webSpeech'" class="error-msg">{{ speechError }}</p>
+        <p v-if="whisperError && appStore.currentEngine === 'whisper'" class="error-msg">{{ whisperError }}</p>
       </section>
 
       <section class="text-section">
@@ -152,6 +193,45 @@ function handleClear() {
   padding: 0.15rem 0.5rem;
   border-radius: 9999px;
   margin-left: 0.5rem;
+}
+
+.whisper-badge {
+  font-size: 0.75rem;
+  background-color: #6366f1;
+  color: #fff;
+  padding: 0.15rem 0.5rem;
+  border-radius: 9999px;
+  margin-left: 0.5rem;
+}
+
+.whisper-loading {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 1rem;
+  background-color: #eef2ff;
+  border: 1px solid #c7d2fe;
+  border-radius: 8px;
+}
+
+.whisper-loading__spinner {
+  width: 16px;
+  height: 16px;
+  border: 2px solid #c7d2fe;
+  border-top-color: #6366f1;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+.whisper-loading__text {
+  font-size: 0.85rem;
+  color: #4f46e5;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 .warning-msg {
