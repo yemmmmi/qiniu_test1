@@ -1,5 +1,6 @@
 """Transcribe router - POST /api/transcribe endpoint."""
 
+import os
 import time
 
 from fastapi import APIRouter, File, Request, UploadFile
@@ -11,6 +12,9 @@ from app.middleware.rate_limit import limiter
 
 router = APIRouter()
 
+# Whisper API 支持的音频格式
+ALLOWED_EXTENSIONS = {".mp3", ".mp4", ".mpeg", ".mpga", ".m4a", ".wav", ".webm"}
+
 
 @router.post("/api/transcribe")
 @limiter.limit(settings.RATE_LIMIT)
@@ -18,7 +22,7 @@ async def transcribe(request: Request, audio: UploadFile = File(None)):
     """
     接收音频文件并调用 OpenAI Whisper API 进行转写。
 
-    - 验证文件存在性和大小（≤25MB）
+    - 验证文件存在性、类型和大小（≤25MB）
     - 调用 Whisper API
     - 返回转写结果 { text, duration }
     """
@@ -27,6 +31,17 @@ async def transcribe(request: Request, audio: UploadFile = File(None)):
         return JSONResponse(
             status_code=400,
             content={"error": "invalid_input", "detail": "No audio file provided"},
+        )
+
+    # 验证文件类型
+    ext = os.path.splitext(audio.filename)[1].lower()
+    if ext not in ALLOWED_EXTENSIONS:
+        return JSONResponse(
+            status_code=400,
+            content={
+                "error": "invalid_file_type",
+                "detail": f"Unsupported file type '{ext}'. Supported: {', '.join(sorted(ALLOWED_EXTENSIONS))}",
+            },
         )
 
     # 读取文件内容并验证大小
