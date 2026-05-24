@@ -50,23 +50,29 @@ export interface CommandResult {
 export function processCommands(text: string, currentText: string): CommandResult {
   const trimmedText = text.trim()
 
-  // 检查是否完全匹配某个指令
+  // 先尝试精确匹配
   if (COMMAND_REGEX.test(trimmedText)) {
     const action = COMMAND_MAP[trimmedText]
 
-    // 删除指令：返回空文本，由调用方处理删除逻辑
     if (action === DELETE_LAST) {
-      return {
-        processedText: '',
-        command: '删除',
-      }
+      return { processedText: '', command: '删除' }
     }
 
-    // 其他指令（换行、标点）：返回对应字符
-    return {
-      processedText: action,
-      command: trimmedText,
+    return { processedText: action, command: trimmedText }
+  }
+
+  // 模糊匹配：文本可能带有标点（如"换行。"、"删除，"）
+  // 仅当去除标点后的文本长度等于指令关键词长度时才触发，避免误匹配长句
+  const textWithoutPunctuation = trimmedText.replace(/[。，！？、；：.,!?\s]/g, '')
+  const matchedKeyword = COMMAND_KEYWORDS.find((kw) => textWithoutPunctuation === kw)
+  if (matchedKeyword) {
+    const action = COMMAND_MAP[matchedKeyword]
+
+    if (action === DELETE_LAST) {
+      return { processedText: '', command: '删除' }
     }
+
+    return { processedText: action, command: matchedKeyword }
   }
 
   // 非指令文本，原样返回
