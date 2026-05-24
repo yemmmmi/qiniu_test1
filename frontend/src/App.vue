@@ -13,7 +13,7 @@ import TextDisplay from './components/TextDisplay.vue'
 import StatusIndicator from './components/StatusIndicator.vue'
 import EngineSelector from './components/EngineSelector.vue'
 import HotkeySettings from './components/HotkeySettings.vue'
-import CommandReference from './components/CommandReference.vue'
+import CommandSettings from './components/CommandSettings.vue'
 import HistoryPanel from './components/HistoryPanel.vue'
 import ToastContainer from './components/ToastContainer.vue'
 import { saveRecord } from './utils/history'
@@ -358,9 +358,9 @@ function handleTextEdit(newText: string) {
         />
       </section>
 
-      <!-- 语音指令参考 -->
+      <!-- 语音指令管理 -->
       <section class="command-section">
-        <CommandReference />
+        <CommandSettings />
       </section>
 
       <!-- 历史记录面板 -->
@@ -447,6 +447,9 @@ function handleTextEdit(newText: string) {
 
 .command-section {
   width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
 }
 
 .history-section {

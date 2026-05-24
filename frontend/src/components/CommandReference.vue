@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { ref } from 'vue'
-import { COMMAND_MAP } from '../composables/useVoiceCommands'
+import { ref, computed } from 'vue'
+import { BUILT_IN_COMMANDS, DELETE_LAST, allCommands } from '../composables/useVoiceCommands'
 
 const isExpanded = ref(false)
 
@@ -8,21 +8,26 @@ function toggleExpanded() {
   isExpanded.value = !isExpanded.value
 }
 
-/** 指令显示列表，将内部标识转换为用户友好的描述 */
-const commandList = Object.entries(COMMAND_MAP).map(([keyword, action]) => {
-  let description: string
+/** 将 action 转换为用户友好的描述 */
+function getActionDescription(action: string): string {
   switch (action) {
     case '\n':
-      description = '插入换行'
-      break
-    case 'DELETE_LAST':
-      description = '删除最后一段'
-      break
+      return '插入换行'
+    case DELETE_LAST:
+      return '删除最后一段'
     default:
-      description = `插入 ${action}`
+      return `插入 ${action}`
   }
-  return { keyword, description }
-})
+}
+
+/** 指令显示列表，响应式合并内置 + 自定义 */
+const commandList = computed(() =>
+  Object.entries(allCommands.value).map(([keyword, action]) => ({
+    keyword,
+    description: getActionDescription(action),
+    isCustom: !(keyword in BUILT_IN_COMMANDS),
+  }))
+)
 </script>
 
 <template>
@@ -51,12 +56,21 @@ const commandList = Object.entries(COMMAND_MAP).map(([keyword, action]) => {
           <tr>
             <th>语音指令</th>
             <th>效果</th>
+            <th></th>
           </tr>
         </thead>
         <tbody>
           <tr v-for="cmd in commandList" :key="cmd.keyword">
             <td class="command-reference__keyword">"{{ cmd.keyword }}"</td>
             <td>{{ cmd.description }}</td>
+            <td>
+              <span
+                v-if="cmd.isCustom"
+                class="command-reference__custom-badge"
+              >
+                自定义
+              </span>
+            </td>
           </tr>
         </tbody>
       </table>
@@ -149,6 +163,15 @@ const commandList = Object.entries(COMMAND_MAP).map(([keyword, action]) => {
 .command-reference__keyword {
   font-weight: 500;
   color: var(--primary-color, #1a56db);
+}
+
+.command-reference__custom-badge {
+  font-size: 0.7rem;
+  padding: 0.1rem 0.4rem;
+  border-radius: 9999px;
+  background-color: #dbeafe;
+  color: #1d4ed8;
+  white-space: nowrap;
 }
 
 .command-reference__note {
