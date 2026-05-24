@@ -114,8 +114,8 @@ function handleDelete(keyword: string) {
       :aria-expanded="isExpanded"
       aria-controls="command-settings-content"
     >
-      <span class="command-settings__icon">⚙️</span>
-      <span class="command-settings__title">自定义语音指令</span>
+      <span class="command-settings__icon">🎤</span>
+      <span class="command-settings__title">语音指令管理</span>
       <span class="command-settings__arrow" :class="{ 'command-settings__arrow--expanded': isExpanded }">
         ▶
       </span>
@@ -126,6 +126,7 @@ function handleDelete(keyword: string) {
       id="command-settings-content"
       class="command-settings__content"
     >
+      <p class="command-settings__hint">说出以下关键词即可执行对应操作：</p>
       <!-- 指令列表 -->
       <div class="command-settings__list">
         <div
@@ -240,6 +241,12 @@ function handleDelete(keyword: string) {
 .command-settings__content {
   padding: 0.75rem 1rem 1rem;
   border-top: 1px solid #f3f4f6;
+}
+
+.command-settings__hint {
+  font-size: 0.8rem;
+  color: #6b7280;
+  margin: 0 0 0.75rem;
 }
 
 .command-settings__list {

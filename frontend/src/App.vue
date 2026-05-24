@@ -13,7 +13,6 @@ import TextDisplay from './components/TextDisplay.vue'
 import StatusIndicator from './components/StatusIndicator.vue'
 import EngineSelector from './components/EngineSelector.vue'
 import HotkeySettings from './components/HotkeySettings.vue'
-import CommandReference from './components/CommandReference.vue'
 import CommandSettings from './components/CommandSettings.vue'
 import HistoryPanel from './components/HistoryPanel.vue'
 import ToastContainer from './components/ToastContainer.vue'
@@ -359,9 +358,8 @@ function handleTextEdit(newText: string) {
         />
       </section>
 
-      <!-- 语音指令参考 -->
+      <!-- 语音指令管理 -->
       <section class="command-section">
-        <CommandReference />
         <CommandSettings />
       </section>
 
