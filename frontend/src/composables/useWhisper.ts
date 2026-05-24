@@ -25,6 +25,7 @@ export function useWhisper() {
       const response = await fetch('/api/transcribe', {
         method: 'POST',
         body: formData,
+        signal: AbortSignal.timeout(30000),
       })
 
       if (!response.ok) {
@@ -33,7 +34,7 @@ export function useWhisper() {
         if (response.status === 413) {
           throw new Error('音频文件过大，请缩短录音时长（最大 25MB）')
         } else if (response.status === 429) {
-          throw new Error('请求过于频繁，请稍后再试')
+          throw new Error('请求过于频繁，请稍后再试或切换到 Web Speech 引擎')
         } else if (response.status === 400) {
           throw new Error(errorData?.detail || '无效的音频数据')
         } else {
@@ -44,8 +45,12 @@ export function useWhisper() {
       const data = await response.json()
       return { text: data.text, duration: data.duration }
     } catch (err) {
-      if (err instanceof TypeError && err.message.includes('fetch')) {
-        error.value = '网络连接失败，请检查网络或切换到 Web Speech 引擎'
+      if (err instanceof DOMException && err.name === 'TimeoutError') {
+        error.value = 'Whisper 转写超时（30秒），请重试或切换到 Web Speech 引擎'
+      } else if (err instanceof DOMException && err.name === 'AbortError') {
+        error.value = '请求已取消'
+      } else if (err instanceof TypeError && err.message.includes('fetch')) {
+        error.value = '网络连接失败，请检查网络连接或切换到 Web Speech 引擎'
       } else if (err instanceof Error) {
         error.value = err.message
       } else {
