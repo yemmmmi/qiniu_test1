@@ -15,8 +15,11 @@ const isListening = ref(false)
 const hotkeyDisplayName = computed(() => getKeyDisplayName(props.currentHotkey))
 
 function startListening() {
-  isListening.value = true
-  setHotkeyListeningDisabled(true)
+  // 延迟设置，避免当前 click 事件冒泡到 document 时触发 handleClickOutside
+  setTimeout(() => {
+    isListening.value = true
+    setHotkeyListeningDisabled(true)
+  }, 0)
 }
 
 function handleKeyDown(event: KeyboardEvent) {
