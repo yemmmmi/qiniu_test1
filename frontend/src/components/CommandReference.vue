@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue'
-import { BUILT_IN_COMMANDS, DELETE_LAST, allCommands } from '../composables/useVoiceCommands'
+import { BUILT_IN_COMMANDS, DELETE_LAST, CLEAR_ALL, allCommands } from '../composables/useVoiceCommands'
 
 const isExpanded = ref(false)
 
@@ -15,6 +15,8 @@ function getActionDescription(action: string): string {
       return '插入换行'
     case DELETE_LAST:
       return '删除最后一段'
+    case CLEAR_ALL:
+      return '清空所有文本'
     default:
       return `插入 ${action}`
   }

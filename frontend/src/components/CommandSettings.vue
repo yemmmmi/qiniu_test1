@@ -3,7 +3,7 @@ import { ref, computed } from 'vue'
 import {
   BUILT_IN_COMMANDS,
   DELETE_LAST,
-  allCommands,
+  CLEAR_ALL,
   addCustomCommand,
   updateCustomCommand,
   removeCustomCommand,
@@ -50,9 +50,6 @@ const customList = computed(() =>
   }))
 )
 
-/** 所有指令列表 */
-const commandList = computed(() => [...builtInList.value, ...customList.value])
-
 /** 将 action 转换为用户友好的描述 */
 function getActionDescription(action: string): string {
   switch (action) {
@@ -60,6 +57,8 @@ function getActionDescription(action: string): string {
       return '插入换行'
     case DELETE_LAST:
       return '删除最后一段'
+    case CLEAR_ALL:
+      return '清空所有文本'
     default:
       return action ? `插入 "${action}"` : '无操作'
   }

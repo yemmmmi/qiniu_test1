@@ -5,6 +5,7 @@
  * 支持的指令：
  * - "换行" → 插入换行符 \n
  * - "删除" → 删除最后一个片段
+ * - "清空" → 删除所有文本
  * - "句号" → 插入 。
  * - "逗号" → 插入 ，
  * - "问号" → 插入 ？
@@ -31,10 +32,14 @@ export interface CustomCommand {
 /** localStorage key */
 const STORAGE_KEY = 'voice-input-custom-commands'
 
+/** 清空操作标识 */
+export const CLEAR_ALL = 'CLEAR_ALL' as const
+
 /** 内置指令映射表 */
 export const BUILT_IN_COMMANDS: Record<string, string> = {
   '换行': '\n',
   '删除': DELETE_LAST,
+  '清空': CLEAR_ALL,
   '句号': '。',
   '逗号': '，',
   '问号': '？',
@@ -238,6 +243,10 @@ export function processCommands(text: string, _currentText: string): CommandResu
       return { processedText: '', command: '删除' }
     }
 
+    if (action === CLEAR_ALL) {
+      return { processedText: '', command: '清空' }
+    }
+
     return { processedText: action, command: trimmedText }
   }
 
@@ -249,6 +258,10 @@ export function processCommands(text: string, _currentText: string): CommandResu
 
     if (action === DELETE_LAST) {
       return { processedText: '', command: '删除' }
+    }
+
+    if (action === CLEAR_ALL) {
+      return { processedText: '', command: '清空' }
     }
 
     return { processedText: action, command: matchedKeyword }
