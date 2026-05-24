@@ -124,7 +124,16 @@ watch(finalText, (newText) => {
     } else {
       // 非指令文本：添加智能标点
       const withPunctuation = punctuation.addPunctuation(delta)
-      const processed = previousFinalText + withPunctuation
+      // 如果现有文本不以标点/换行/空白结尾，插入逗号分隔
+      let separator = ''
+      if (previousFinalText.length > 0) {
+        const lastChar = previousFinalText[previousFinalText.length - 1]
+        const endsWithPunctuation = /[。，！？、；：\n\s""''（）《》【】…—·\.\,\!\?\;\:]/.test(lastChar)
+        if (!endsWithPunctuation) {
+          separator = '，'
+        }
+      }
+      const processed = previousFinalText + separator + withPunctuation
       finalText.value = processed
       previousFinalText = processed
       appStore.finalText = processed
