@@ -70,7 +70,10 @@ export function useRecorder() {
       recordingStatus.value = 'processing'
 
       mediaRecorder.onstop = () => {
-        const audioBlob = new Blob(audioChunks, { type: mediaRecorder!.mimeType })
+        const mimeType = mediaRecorder!.mimeType
+        const audioBlob = new Blob(audioChunks, { type: mimeType })
+        // 显式清理 audioChunks 释放内存
+        audioChunks.length = 0
         audioChunks = []
         releaseStream()
         recordingStatus.value = 'idle'
@@ -98,6 +101,9 @@ export function useRecorder() {
       mediaRecorder.stop()
     }
     releaseStream()
+    // 清理残留的音频数据
+    audioChunks.length = 0
+    audioChunks = []
   })
 
   return {

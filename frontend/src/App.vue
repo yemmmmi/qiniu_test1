@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { watch, onMounted, computed, ref } from 'vue'
+import { watch, onMounted, computed, ref, defineAsyncComponent } from 'vue'
 import { useAppStore } from './stores/app'
 import { useRecorder } from './composables/useRecorder'
 import { useWebSpeech } from './composables/useWebSpeech'
@@ -13,10 +13,12 @@ import TextDisplay from './components/TextDisplay.vue'
 import StatusIndicator from './components/StatusIndicator.vue'
 import EngineSelector from './components/EngineSelector.vue'
 import HotkeySettings from './components/HotkeySettings.vue'
-import CommandSettings from './components/CommandSettings.vue'
-import HistoryPanel from './components/HistoryPanel.vue'
 import ToastContainer from './components/ToastContainer.vue'
 import { saveRecord } from './utils/history'
+
+// 懒加载非核心组件（默认折叠状态，不影响首屏）
+const CommandSettings = defineAsyncComponent(() => import('./components/CommandSettings.vue'))
+const HistoryPanel = defineAsyncComponent(() => import('./components/HistoryPanel.vue'))
 
 const appStore = useAppStore()
 const toast = useToast()
@@ -162,6 +164,18 @@ watch(finalText, (newText) => {
       return
     }
 
+    if (commandResult.command === '清空') {
+      // 执行清空操作
+      finalText.value = ''
+      previousFinalText = ''
+      appStore.finalText = ''
+      interimText.value = ''
+      punctuation.reset()
+      toast.success('已清空所有文本', 2000)
+      textDisplayRef.value?.focusAndScrollToEnd()
+      return
+    }
+
     if (commandResult.command !== null) {
       // 指令匹配：使用处理后的文本（标点或换行）
       const processed = previousFinalText + commandResult.processedText
@@ -236,10 +250,6 @@ async function handleToggle() {
       } catch {
         // 错误已在 useWhisper 中处理
       }
-    } else {
-      console.log('录音完成，音频 Blob:', blob)
-      console.log('Blob 大小:', blob.size, 'bytes')
-      console.log('Blob 类型:', blob.type)
     }
 
     // 保存历史记录
