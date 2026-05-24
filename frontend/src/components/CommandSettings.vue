@@ -5,6 +5,7 @@ import {
   DELETE_LAST,
   allCommands,
   addCustomCommand,
+  updateCustomCommand,
   removeCustomCommand,
   getCustomCommands,
   type CommandActionType,
@@ -17,6 +18,13 @@ const newKeyword = ref('')
 const newActionType = ref<CommandActionType>('insert')
 const newInsertText = ref('')
 const formError = ref('')
+
+// 编辑状态
+const editingKeyword = ref<string | null>(null)
+const editKeyword = ref('')
+const editActionType = ref<CommandActionType>('insert')
+const editInsertText = ref('')
+const editError = ref('')
 
 /** 内置指令列表 */
 const builtInList = computed(() =>
@@ -31,6 +39,8 @@ const builtInList = computed(() =>
 const customList = computed(() =>
   getCustomCommands().map((cmd) => ({
     keyword: cmd.keyword,
+    actionType: cmd.actionType,
+    insertText: cmd.insertText || '',
     description: getActionDescription(
       cmd.actionType === 'newline' ? '\n' :
       cmd.actionType === 'delete' ? DELETE_LAST :
@@ -104,6 +114,47 @@ function handleAdd() {
 function handleDelete(keyword: string) {
   removeCustomCommand(keyword)
 }
+
+function handleEdit(cmd: { keyword: string; actionType: CommandActionType; insertText: string }) {
+  editingKeyword.value = cmd.keyword
+  editKeyword.value = cmd.keyword
+  editActionType.value = cmd.actionType
+  editInsertText.value = cmd.insertText
+  editError.value = ''
+}
+
+function handleEditSave() {
+  editError.value = ''
+
+  if (!editKeyword.value.trim()) {
+    editError.value = '触发词不能为空'
+    return
+  }
+
+  if (editActionType.value === 'insert' && !editInsertText.value.trim()) {
+    editError.value = '请输入要插入的文本'
+    return
+  }
+
+  const success = updateCustomCommand(
+    editingKeyword.value!,
+    editKeyword.value.trim(),
+    editActionType.value,
+    editActionType.value === 'insert' ? editInsertText.value.trim() : undefined
+  )
+
+  if (!success) {
+    editError.value = '更新失败：触发词冲突或无效'
+    return
+  }
+
+  editingKeyword.value = null
+}
+
+function handleEditCancel() {
+  editingKeyword.value = null
+  editError.value = ''
+}
 </script>
 
 <template>
@@ -129,27 +180,76 @@ function handleDelete(keyword: string) {
       <p class="command-settings__hint">说出以下关键词即可执行对应操作：</p>
       <!-- 指令列表 -->
       <div class="command-settings__list">
+        <!-- 内置指令 -->
         <div
-          v-for="cmd in commandList"
+          v-for="cmd in builtInList"
           :key="cmd.keyword"
           class="command-settings__item"
         >
           <span class="command-settings__keyword">"{{ cmd.keyword }}"</span>
           <span class="command-settings__desc">{{ cmd.description }}</span>
-          <span
-            class="command-settings__badge"
-            :class="cmd.isBuiltIn ? 'command-settings__badge--builtin' : 'command-settings__badge--custom'"
-          >
-            {{ cmd.isBuiltIn ? '内置' : '自定义' }}
-          </span>
-          <button
-            v-if="!cmd.isBuiltIn"
-            class="command-settings__delete-btn"
-            @click="handleDelete(cmd.keyword)"
-            :aria-label="`删除指令 ${cmd.keyword}`"
-          >
-            ✕
-          </button>
+          <span class="command-settings__badge command-settings__badge--builtin">内置</span>
+        </div>
+
+        <!-- 自定义指令 -->
+        <div
+          v-for="cmd in customList"
+          :key="cmd.keyword"
+          class="command-settings__item"
+          :class="{ 'command-settings__item--editing': editingKeyword === cmd.keyword }"
+        >
+          <!-- 普通显示模式 -->
+          <template v-if="editingKeyword !== cmd.keyword">
+            <span class="command-settings__keyword">"{{ cmd.keyword }}"</span>
+            <span class="command-settings__desc">{{ cmd.description }}</span>
+            <span class="command-settings__badge command-settings__badge--custom">自定义</span>
+            <button
+              class="command-settings__edit-btn"
+              @click="handleEdit(cmd)"
+              :aria-label="`编辑指令 ${cmd.keyword}`"
+            >
+              ✎
+            </button>
+            <button
+              class="command-settings__delete-btn"
+              @click="handleDelete(cmd.keyword)"
+              :aria-label="`删除指令 ${cmd.keyword}`"
+            >
+              ✕
+            </button>
+          </template>
+
+          <!-- 编辑模式 -->
+          <template v-else>
+            <div class="command-settings__edit-form">
+              <div class="command-settings__edit-row">
+                <input
+                  v-model="editKeyword"
+                  type="text"
+                  class="command-settings__input"
+                  placeholder="触发词"
+                />
+                <select v-model="editActionType" class="command-settings__select">
+                  <option v-for="opt in actionTypeOptions" :key="opt.value" :value="opt.value">
+                    {{ opt.label }}
+                  </option>
+                </select>
+              </div>
+              <div v-if="editActionType === 'insert'" class="command-settings__edit-row">
+                <input
+                  v-model="editInsertText"
+                  type="text"
+                  class="command-settings__input command-settings__input--full"
+                  placeholder="要插入的文本"
+                />
+              </div>
+              <div class="command-settings__edit-row">
+                <button class="command-settings__save-btn" @click="handleEditSave">保存</button>
+                <button class="command-settings__cancel-btn" @click="handleEditCancel">取消</button>
+              </div>
+              <p v-if="editError" class="command-settings__error">{{ editError }}</p>
+            </div>
+          </template>
         </div>
       </div>
 
@@ -311,6 +411,75 @@ function handleDelete(keyword: string) {
 
 .command-settings__delete-btn:hover {
   background-color: #fee2e2;
+}
+
+.command-settings__edit-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border: none;
+  background: none;
+  color: #2563eb;
+  cursor: pointer;
+  border-radius: 4px;
+  font-size: 0.85rem;
+  transition: background-color 0.2s;
+}
+
+.command-settings__edit-btn:hover {
+  background-color: #dbeafe;
+}
+
+.command-settings__item--editing {
+  flex-direction: column;
+  align-items: stretch;
+  padding: 0.6rem 0.5rem;
+}
+
+.command-settings__edit-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  width: 100%;
+}
+
+.command-settings__edit-row {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.command-settings__save-btn {
+  padding: 0.3rem 0.8rem;
+  background-color: #16a34a;
+  color: #fff;
+  border: none;
+  border-radius: 6px;
+  font-size: 0.8rem;
+  cursor: pointer;
+  transition: background-color 0.2s;
+  min-height: 32px;
+}
+
+.command-settings__save-btn:hover {
+  background-color: #15803d;
+}
+
+.command-settings__cancel-btn {
+  padding: 0.3rem 0.8rem;
+  background-color: #e5e7eb;
+  color: #374151;
+  border: none;
+  border-radius: 6px;
+  font-size: 0.8rem;
+  cursor: pointer;
+  transition: background-color 0.2s;
+  min-height: 32px;
+}
+
+.command-settings__cancel-btn:hover {
+  background-color: #d1d5db;
 }
 
 .command-settings__form {

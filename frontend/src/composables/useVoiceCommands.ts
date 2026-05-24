@@ -129,6 +129,46 @@ export function addCustomCommand(keyword: string, actionType: CommandActionType,
 }
 
 /**
+ * 更新自定义指令
+ * @param oldKeyword - 原触发词
+ * @param newKeyword - 新触发词
+ * @param actionType - 新操作类型
+ * @param insertText - 当 actionType 为 'insert' 时要插入的文本
+ * @returns 是否更新成功
+ */
+export function updateCustomCommand(
+  oldKeyword: string,
+  newKeyword: string,
+  actionType: CommandActionType,
+  insertText?: string
+): boolean {
+  const trimmedNew = newKeyword.trim()
+  if (!trimmedNew) return false
+
+  // 不允许修改为内置指令关键词
+  if (trimmedNew in BUILT_IN_COMMANDS) return false
+
+  // 找到原指令
+  const index = customCommands.value.findIndex(c => c.keyword === oldKeyword)
+  if (index === -1) return false
+
+  // 如果关键词变了，检查新关键词是否与其他自定义指令冲突
+  if (trimmedNew !== oldKeyword) {
+    const conflict = customCommands.value.some(c => c.keyword === trimmedNew)
+    if (conflict) return false
+  }
+
+  const updatedCmd: CustomCommand = { keyword: trimmedNew, actionType }
+  if (actionType === 'insert' && insertText) {
+    updatedCmd.insertText = insertText
+  }
+
+  customCommands.value.splice(index, 1, updatedCmd)
+  saveCustomCommands(customCommands.value)
+  return true
+}
+
+/**
  * 删除自定义指令
  * @param keyword - 要删除的触发词
  * @returns 是否删除成功
@@ -265,6 +305,7 @@ export function useVoiceCommands() {
     allKeywords,
     customCommands,
     addCustomCommand,
+    updateCustomCommand,
     removeCustomCommand,
     getCustomCommands,
   }
