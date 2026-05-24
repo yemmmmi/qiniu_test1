@@ -46,6 +46,36 @@ const { currentHotkey, isHotkeyActive, setHotkey } = useHotkey({
 
 const hotkeyDisplayName = computed(() => getKeyDisplayName(currentHotkey.value))
 
+// 判断是否为麦克风权限被拒绝的错误
+const isMicPermissionDenied = computed(() => {
+  return recorderError.value?.includes('麦克风权限被拒绝') ?? false
+})
+
+// 判断 Whisper 错误是否为网络相关
+const isWhisperNetworkError = computed(() => {
+  if (!whisperError.value) return false
+  return whisperError.value.includes('网络') || whisperError.value.includes('超时')
+})
+
+/**
+ * 重试 Web Speech 识别
+ */
+function retrySpeechRecognition() {
+  speechError.value = null
+  if (recordingStatus.value === 'recording' && isSupported.value) {
+    startRecognition()
+  }
+}
+
+/**
+ * 切换到 Web Speech 引擎（从 Whisper 降级）
+ */
+function switchToWebSpeech() {
+  appStore.setEngine('webSpeech')
+  whisperError.value = null
+  toast.info('已切换到 Web Speech 引擎')
+}
+
 async function handleHotkeyStart() {
   const status = recordingStatus.value
   if (status !== 'idle') return
@@ -72,7 +102,7 @@ async function handleHotkeyStop() {
       const result = await transcribe(blob)
       finalText.value += result.text
     } catch {
-      // 错误已在 useWhisper 中处理
+      // 错误已在 useWhisper 中处理，toast 通知在 watcher 中触发
     }
   }
   // 保存历史记录
@@ -92,6 +122,23 @@ onMounted(() => {
 watch(recordingStatus, (status) => {
   appStore.setRecordingStatus(status)
 })
+
+// 监听 Whisper 错误，网络相关错误时通过 toast 提示切换引擎
+watch(whisperError, (err) => {
+  if (err && (err.includes('网络') || err.includes('超时'))) {
+    toast.warning('Whisper 服务不可用，建议切换到 Web Speech 引擎', 5000)
+  }
+})
+
+// 监听后端可用性变化，不可达时通知用户
+watch(
+  () => appStore.isBackendAvailable,
+  (available, prevAvailable) => {
+    if (prevAvailable === true && available === false) {
+      toast.warning('后端服务不可达，Whisper 引擎已禁用', 5000)
+    }
+  }
+)
 
 // 追踪上一次 finalText 的值，用于计算增量
 let previousFinalText = ''
@@ -282,9 +329,22 @@ function handleTextEdit(newText: string) {
         <p v-if="!isSupported && appStore.currentEngine === 'webSpeech'" class="warning-msg">
           当前浏览器不支持 Web Speech API，请使用 Chrome 或 Edge 等支持此功能的浏览器
         </p>
-        <p v-if="recorderError" class="error-msg">{{ recorderError }}</p>
-        <p v-if="speechError && appStore.currentEngine === 'webSpeech'" class="error-msg">{{ speechError }}</p>
-        <p v-if="whisperError && appStore.currentEngine === 'whisper'" class="error-msg">{{ whisperError }}</p>
+        <p v-if="recorderError" class="error-msg">
+          {{ recorderError }}
+          <span v-if="isMicPermissionDenied" class="error-hint">
+            （提示：修改权限后请刷新页面）
+          </span>
+        </p>
+        <div v-if="speechError && appStore.currentEngine === 'webSpeech'" class="error-msg-row">
+          <p class="error-msg">{{ speechError }}</p>
+          <button class="retry-btn" @click="retrySpeechRecognition">重试</button>
+        </div>
+        <div v-if="whisperError && appStore.currentEngine === 'whisper'" class="error-msg-row">
+          <p class="error-msg">{{ whisperError }}</p>
+          <button v-if="isWhisperNetworkError" class="switch-engine-btn" @click="switchToWebSpeech">
+            切换到 Web Speech
+          </button>
+        </div>
       </section>
 
       <!-- 文本显示区 -->
@@ -451,6 +511,38 @@ function handleTextEdit(newText: string) {
   color: var(--danger-color, #dc2626);
   font-size: 0.875rem;
   text-align: center;
+}
+
+.error-hint {
+  display: block;
+  font-size: 0.8rem;
+  color: var(--text-secondary, #6b7280);
+  margin-top: 0.25rem;
+}
+
+.error-msg-row {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.retry-btn,
+.switch-engine-btn {
+  padding: 0.35rem 0.75rem;
+  font-size: 0.8rem;
+  border: 1px solid var(--primary-color, #1a56db);
+  background-color: var(--primary-light, #eff6ff);
+  color: var(--primary-color, #1a56db);
+  border-radius: var(--radius-sm, 6px);
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.retry-btn:hover,
+.switch-engine-btn:hover {
+  background-color: var(--primary-color, #1a56db);
+  color: #fff;
 }
 
 .hotkey-hint {

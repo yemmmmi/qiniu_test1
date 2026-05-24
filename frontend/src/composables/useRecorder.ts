@@ -21,7 +21,7 @@ export function useRecorder() {
     } catch (err) {
       if (err instanceof DOMException) {
         if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError') {
-          error.value = '麦克风权限被拒绝，请在浏览器设置中允许麦克风访问'
+          error.value = getMicPermissionGuidance()
         } else if (err.name === 'NotFoundError') {
           error.value = '未检测到麦克风设备，请检查麦克风连接'
         } else {
@@ -106,4 +106,21 @@ export function useRecorder() {
     recordingStatus,
     error,
   }
+}
+
+/**
+ * 根据浏览器类型返回麦克风权限设置指引
+ */
+function getMicPermissionGuidance(): string {
+  const ua = navigator.userAgent
+  if (ua.includes('Edg/')) {
+    return '麦克风权限被拒绝。请点击地址栏左侧的锁形图标 → 网站权限 → 麦克风 → 允许，然后刷新页面'
+  } else if (ua.includes('Chrome/')) {
+    return '麦克风权限被拒绝。请点击地址栏左侧的锁形图标 → 网站设置 → 麦克风 → 允许，然后刷新页面'
+  } else if (ua.includes('Firefox/')) {
+    return '麦克风权限被拒绝。请点击地址栏左侧的锁形图标 → 清除此网站的权限，然后刷新页面重新授权'
+  } else if (ua.includes('Safari/') && !ua.includes('Chrome')) {
+    return '麦克风权限被拒绝。请前往 Safari → 偏好设置 → 网站 → 麦克风，将本站设为"允许"'
+  }
+  return '麦克风权限被拒绝。请在浏览器设置中允许本站访问麦克风，然后刷新页面'
 }
