@@ -6,6 +6,7 @@ import { useWebSpeech } from './composables/useWebSpeech'
 import { useWhisper } from './composables/useWhisper'
 import { useHotkey, getKeyDisplayName } from './composables/useHotkey'
 import { usePunctuation } from './composables/usePunctuation'
+import { useToast } from './composables/useToast'
 import { processCommands, deleteLastSegment } from './composables/useVoiceCommands'
 import RecordButton from './components/RecordButton.vue'
 import TextDisplay from './components/TextDisplay.vue'
@@ -16,6 +17,7 @@ import CommandReference from './components/CommandReference.vue'
 import ToastContainer from './components/ToastContainer.vue'
 
 const appStore = useAppStore()
+const toast = useToast()
 const { startRecording, stopRecording, recordingStatus, error: recorderError } = useRecorder()
 const {
   startRecognition,
@@ -98,6 +100,7 @@ watch(finalText, (newText) => {
       finalText.value = newContent
       previousFinalText = newContent
       appStore.finalText = newContent
+      toast.success('✓ 已删除最后一段', 2000)
       return
     }
 
@@ -107,6 +110,13 @@ watch(finalText, (newText) => {
       finalText.value = processed
       previousFinalText = processed
       appStore.finalText = processed
+
+      // Toast feedback for voice commands
+      if (commandResult.command === '换行') {
+        toast.success('✓ 已换行', 2000)
+      } else {
+        toast.success(`✓ 已插入${commandResult.command}`, 2000)
+      }
     } else {
       // 非指令文本：添加智能标点
       const withPunctuation = punctuation.addPunctuation(delta)
@@ -170,6 +180,13 @@ function handleClear() {
   punctuation.reset()
   appStore.clearText()
 }
+
+function handleTextEdit(newText: string) {
+  // User edited text directly in textarea - sync to all state
+  finalText.value = newText
+  previousFinalText = newText
+  appStore.finalText = newText
+}
 </script>
 
 <template>
@@ -223,6 +240,7 @@ function handleClear() {
         <TextDisplay
           :final-text="finalText"
           :interim-text="interimText"
+          @update:final-text="handleTextEdit"
           @clear="handleClear"
         />
       </section>
