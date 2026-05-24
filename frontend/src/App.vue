@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { watch, onMounted, computed } from 'vue'
+import { watch, onMounted, computed, ref } from 'vue'
 import { useAppStore } from './stores/app'
 import { useRecorder } from './composables/useRecorder'
 import { useWebSpeech } from './composables/useWebSpeech'
@@ -18,6 +18,7 @@ import ToastContainer from './components/ToastContainer.vue'
 
 const appStore = useAppStore()
 const toast = useToast()
+const textDisplayRef = ref<InstanceType<typeof TextDisplay> | null>(null)
 const { startRecording, stopRecording, recordingStatus, error: recorderError } = useRecorder()
 const {
   startRecognition,
@@ -47,6 +48,7 @@ async function handleHotkeyStart() {
   punctuation.reset()
   await startRecording()
   if (recordingStatus.value === 'recording') {
+    textDisplayRef.value?.focusAndScrollToEnd()
     if (appStore.currentEngine === 'webSpeech' && isSupported.value) {
       startRecognition()
     }
@@ -144,6 +146,7 @@ async function handleToggle() {
     await startRecording()
     // 录音开始后，如果是 Web Speech 引擎则同时启动语音识别
     if (recordingStatus.value === 'recording') {
+      textDisplayRef.value?.focusAndScrollToEnd()
       if (appStore.currentEngine === 'webSpeech' && isSupported.value) {
         startRecognition()
       }
@@ -238,6 +241,7 @@ function handleTextEdit(newText: string) {
       <!-- 文本显示区 -->
       <section class="text-section">
         <TextDisplay
+          ref="textDisplayRef"
           :final-text="finalText"
           :interim-text="interimText"
           @update:final-text="handleTextEdit"
