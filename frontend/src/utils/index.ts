@@ -1,2 +1,8 @@
-// Utility functions will be implemented in subsequent tasks
-export {}
+export {
+  getHistory,
+  saveRecord,
+  deleteRecord,
+  clearHistory,
+  exportAsText,
+} from './history'
+export type { HistoryRecord } from './history'
