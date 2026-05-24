@@ -28,7 +28,7 @@
 └──────────────┬──────────────────────┘
                │ HTTPS
 ┌──────────────▼──────────────────────┐
-│     Backend (Python FastAPI)         │
+│     Backend (Python FastAPI)        │
 │     部署: Railway / 本地开发         │
 ├─────────────────────────────────────┤
 │  /api/transcribe → OpenAI Whisper   │
@@ -152,9 +152,9 @@ uvicorn app.main:app --reload
 - Web Speech 模式不需要后端，可独立使用
 - Whisper 模式需要有效的 OpenAI API Key 和后端服务
 
-## 原创声明
+## 声明
 
-本项目为原创开发，核心代码均为自主编写。使用的第三方库：
+本项目在 AI 辅助编程工具（Kiro）协助下开发完成，产品设计、需求定义、测试验收和项目管理由开发者主导。使用的第三方库：
 
 - **Vue 3** — MIT License
 - **FastAPI** — MIT License
