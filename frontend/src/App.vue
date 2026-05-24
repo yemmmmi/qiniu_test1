@@ -13,6 +13,7 @@ import StatusIndicator from './components/StatusIndicator.vue'
 import EngineSelector from './components/EngineSelector.vue'
 import HotkeySettings from './components/HotkeySettings.vue'
 import CommandReference from './components/CommandReference.vue'
+import ToastContainer from './components/ToastContainer.vue'
 
 const appStore = useAppStore()
 const { startRecording, stopRecording, recordingStatus, error: recorderError } = useRecorder()
@@ -174,33 +175,38 @@ function handleClear() {
 <template>
   <div id="app">
     <header class="app-header">
-      <h1>语音输入法</h1>
+      <h1 class="app-header__title">🎙️ 语音输入法</h1>
       <p class="app-header__desc">支持 Web Speech API 和 Whisper 双引擎的在线语音转文字工具</p>
     </header>
 
     <main class="app-main">
+      <!-- 控制区 -->
       <section class="controls-section">
-        <EngineSelector />
-        <HotkeySettings :current-hotkey="currentHotkey" @update="handleHotkeyUpdate" />
-
-        <div class="status-row">
-          <StatusIndicator :status="recordingStatus" />
-          <span class="status-text">
-            {{ recordingStatus === 'idle'
-              ? (whisperLoading ? '转写中...' : '就绪')
-              : recordingStatus === 'recording'
-                ? '录音中...'
-                : '处理中...' }}
-          </span>
-          <span v-if="isListening && appStore.currentEngine === 'webSpeech'" class="listening-badge">识别中</span>
-          <span v-if="whisperLoading" class="whisper-badge">Whisper 处理中</span>
+        <div class="controls-row">
+          <EngineSelector />
+          <HotkeySettings :current-hotkey="currentHotkey" @update="handleHotkeyUpdate" />
         </div>
 
-        <RecordButton :status="recordingStatus" :disabled="whisperLoading" @toggle="handleToggle" />
+        <div class="record-area">
+          <div class="status-row">
+            <StatusIndicator :status="recordingStatus" />
+            <span class="status-text">
+              {{ recordingStatus === 'idle'
+                ? (whisperLoading ? '转写中...' : '就绪')
+                : recordingStatus === 'recording'
+                  ? '录音中...'
+                  : '处理中...' }}
+            </span>
+            <span v-if="isListening && appStore.currentEngine === 'webSpeech'" class="listening-badge">识别中</span>
+            <span v-if="whisperLoading" class="whisper-badge">Whisper 处理中</span>
+          </div>
+
+          <RecordButton :status="recordingStatus" :disabled="whisperLoading" @toggle="handleToggle" />
+        </div>
 
         <!-- Whisper 加载指示器 -->
         <div v-if="whisperLoading" class="whisper-loading">
-          <div class="whisper-loading__spinner"></div>
+          <div class="loading-spinner"></div>
           <span class="whisper-loading__text">正在使用 Whisper 进行高精度转写...</span>
         </div>
 
@@ -212,6 +218,7 @@ function handleClear() {
         <p v-if="whisperError && appStore.currentEngine === 'whisper'" class="error-msg">{{ whisperError }}</p>
       </section>
 
+      <!-- 文本显示区 -->
       <section class="text-section">
         <TextDisplay
           :final-text="finalText"
@@ -220,62 +227,94 @@ function handleClear() {
         />
       </section>
 
+      <!-- 语音指令参考 -->
       <section class="command-section">
         <CommandReference />
       </section>
 
+      <!-- 快捷键提示 -->
       <footer class="hotkey-hint" :class="{ 'hotkey-hint--active': isHotkeyActive }">
         <span>按住 <kbd>{{ hotkeyDisplayName }}</kbd> 快速录音</span>
       </footer>
     </main>
+
+    <!-- Toast notifications -->
+    <ToastContainer />
   </div>
 </template>
 
 <style scoped>
 .app-header {
   text-align: center;
-  padding: 2rem 1rem 1rem;
+  padding: 2rem 1rem 1.5rem;
+  background: linear-gradient(135deg, #eff6ff 0%, #ffffff 100%);
+  border-bottom: 1px solid var(--border-color, #e5e7eb);
 }
 
-.app-header h1 {
-  font-size: 1.8rem;
+.app-header__title {
+  font-size: 2rem;
   color: var(--primary-color, #1a56db);
-  margin-bottom: 0.5rem;
+  margin-bottom: 0.4rem;
+  font-weight: 700;
 }
 
 .app-header__desc {
   color: var(--text-secondary, #6b7280);
-  font-size: 0.95rem;
+  font-size: 0.9rem;
 }
 
 .app-main {
-  max-width: 800px;
+  max-width: 680px;
+  width: 100%;
   margin: 0 auto;
-  padding: 1.5rem 1rem;
+  padding: 2rem 1rem;
   display: flex;
   flex-direction: column;
-  gap: 2rem;
+  gap: 1.5rem;
 }
 
 .controls-section {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 1.25rem;
-  padding: 2rem;
+  gap: 1.5rem;
+  padding: 2rem 1.5rem;
   border: 1px solid var(--border-color, #e5e7eb);
-  border-radius: 12px;
-  background-color: #fafbfc;
+  border-radius: var(--radius-lg, 12px);
+  background-color: var(--bg-secondary, #f9fafb);
+  box-shadow: var(--shadow-sm, 0 1px 2px rgba(0, 0, 0, 0.05));
+}
+
+.controls-row {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  width: 100%;
+}
+
+.record-area {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem 0;
 }
 
 .text-section {
-  position: relative;
+  min-height: 200px;
+}
+
+.command-section {
+  width: 100%;
 }
 
 .status-row {
   display: flex;
   align-items: center;
   gap: 0.5rem;
+  flex-wrap: wrap;
+  justify-content: center;
 }
 
 .status-text {
@@ -285,11 +324,10 @@ function handleClear() {
 
 .listening-badge {
   font-size: 0.75rem;
-  background-color: #10b981;
+  background-color: var(--success-color, #059669);
   color: #fff;
   padding: 0.15rem 0.5rem;
   border-radius: 9999px;
-  margin-left: 0.5rem;
 }
 
 .whisper-badge {
@@ -298,74 +336,58 @@ function handleClear() {
   color: #fff;
   padding: 0.15rem 0.5rem;
   border-radius: 9999px;
-  margin-left: 0.5rem;
 }
 
 .whisper-loading {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  padding: 0.5rem 1rem;
-  background-color: #eef2ff;
-  border: 1px solid #c7d2fe;
-  border-radius: 8px;
-}
-
-.whisper-loading__spinner {
-  width: 16px;
-  height: 16px;
-  border: 2px solid #c7d2fe;
-  border-top-color: #6366f1;
-  border-radius: 50%;
-  animation: spin 0.8s linear infinite;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  background-color: var(--primary-light, #eff6ff);
+  border: 1px solid var(--primary-border, #bfdbfe);
+  border-radius: var(--radius-md, 8px);
 }
 
 .whisper-loading__text {
   font-size: 0.85rem;
-  color: #4f46e5;
-}
-
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
+  color: var(--primary-color, #1a56db);
 }
 
 .warning-msg {
-  color: #d97706;
-  font-size: 0.9rem;
+  color: var(--warning-color, #d97706);
+  font-size: 0.875rem;
   text-align: center;
-  background-color: #fffbeb;
+  background-color: var(--warning-light, #fffbeb);
   padding: 0.5rem 1rem;
-  border-radius: 6px;
-  border: 1px solid #fde68a;
+  border-radius: var(--radius-sm, 6px);
+  border: 1px solid var(--warning-border, #fde68a);
 }
 
 .error-msg {
   color: var(--danger-color, #dc2626);
-  font-size: 0.9rem;
+  font-size: 0.875rem;
   text-align: center;
 }
 
 .hotkey-hint {
   text-align: center;
   padding: 0.75rem;
-  color: #6b7280;
+  color: var(--text-secondary, #6b7280);
   font-size: 0.85rem;
-  border-top: 1px solid #e5e7eb;
+  border-top: 1px solid var(--border-color, #e5e7eb);
   transition: all 0.2s ease;
 }
 
 .hotkey-hint--active {
-  color: #dc2626;
-  background-color: #fef2f2;
-  border-color: #fecaca;
+  color: var(--danger-color, #dc2626);
+  background-color: var(--danger-light, #fef2f2);
+  border-color: var(--danger-border, #fecaca);
 }
 
 .hotkey-hint kbd {
   display: inline-block;
   padding: 0.1rem 0.4rem;
-  background-color: #f3f4f6;
+  background-color: var(--bg-tertiary, #f3f4f6);
   border: 1px solid #d1d5db;
   border-radius: 4px;
   font-family: monospace;
@@ -376,6 +398,33 @@ function handleClear() {
 .hotkey-hint--active kbd {
   background-color: #fee2e2;
   border-color: #fca5a5;
-  color: #dc2626;
+  color: var(--danger-color, #dc2626);
+}
+
+/* 小屏适配 */
+@media (max-width: 374px) {
+  .app-header__title {
+    font-size: 1.5rem;
+  }
+
+  .controls-section {
+    padding: 1.25rem 1rem;
+  }
+}
+
+/* 大屏稍微放宽 */
+@media (min-width: 768px) {
+  .app-main {
+    max-width: 720px;
+    padding: 2.5rem 1.5rem;
+  }
+
+  .app-header {
+    padding: 2.5rem 1.5rem 2rem;
+  }
+
+  .app-header__title {
+    font-size: 2.2rem;
+  }
 }
 </style>

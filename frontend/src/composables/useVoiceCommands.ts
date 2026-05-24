@@ -47,7 +47,7 @@ export interface CommandResult {
  * @param currentText - 当前已有的文本内容（用于删除操作）
  * @returns 处理结果，包含处理后的文本和匹配到的指令
  */
-export function processCommands(text: string, currentText: string): CommandResult {
+export function processCommands(text: string, _currentText: string): CommandResult {
   const trimmedText = text.trim()
 
   // 先尝试精确匹配

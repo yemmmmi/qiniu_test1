@@ -82,6 +82,7 @@ const commandList = Object.entries(COMMAND_MAP).map(([keyword, action]) => {
   gap: 0.5rem;
   width: 100%;
   padding: 0.75rem 1rem;
+  min-height: 44px;
   border: none;
   background: none;
   cursor: pointer;

@@ -101,13 +101,13 @@ const isDisabled = computed(() => props.status === 'processing' || props.disable
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  min-width: 160px;
-  min-height: 48px;
-  padding: 0.75rem 1.5rem;
+  min-width: 180px;
+  min-height: 56px;
+  padding: 0.875rem 2rem;
   border: none;
-  border-radius: 12px;
-  font-size: 1rem;
-  font-weight: 500;
+  border-radius: var(--radius-lg, 12px);
+  font-size: 1.05rem;
+  font-weight: 600;
   cursor: pointer;
   transition: background-color 0.2s, transform 0.1s, box-shadow 0.2s;
   user-select: none;
@@ -117,28 +117,28 @@ const isDisabled = computed(() => props.status === 'processing' || props.disable
   transform: scale(0.97);
 }
 
-/* Idle state - blue */
+/* Idle state - deep blue primary */
 .record-button--idle {
   background-color: var(--primary-color, #1a56db);
   color: #ffffff;
-  box-shadow: 0 2px 8px rgba(26, 86, 219, 0.3);
+  box-shadow: 0 4px 14px rgba(26, 86, 219, 0.3);
 }
 
 .record-button--idle:hover {
-  background-color: #1e40af;
-  box-shadow: 0 4px 12px rgba(26, 86, 219, 0.4);
+  background-color: var(--primary-hover, #1e40af);
+  box-shadow: 0 6px 20px rgba(26, 86, 219, 0.4);
 }
 
-/* Recording state - red with pulse */
+/* Recording state - red with breathing animation */
 .record-button--recording {
   background-color: var(--danger-color, #dc2626);
   color: #ffffff;
-  box-shadow: 0 2px 8px rgba(220, 38, 38, 0.3);
-  animation: pulse 1.5s ease-in-out infinite;
+  box-shadow: 0 4px 14px rgba(220, 38, 38, 0.3);
+  animation: breathing 2s ease-in-out infinite;
 }
 
 .record-button--recording:hover {
-  background-color: #b91c1c;
+  background-color: var(--danger-hover, #b91c1c);
 }
 
 /* Processing state - gray with loading */
@@ -149,14 +149,15 @@ const isDisabled = computed(() => props.status === 'processing' || props.disable
   box-shadow: none;
 }
 
-/* Pulse animation for recording */
-@keyframes pulse {
-  0%,
-  100% {
+/* Breathing animation for recording */
+@keyframes breathing {
+  0%, 100% {
     box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.4);
+    transform: scale(1);
   }
   50% {
-    box-shadow: 0 0 0 12px rgba(220, 38, 38, 0);
+    box-shadow: 0 0 0 14px rgba(220, 38, 38, 0);
+    transform: scale(1.03);
   }
 }
 
