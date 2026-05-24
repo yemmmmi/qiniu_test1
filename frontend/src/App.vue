@@ -1,13 +1,15 @@
 <script setup lang="ts">
-import { watch, onMounted } from 'vue'
+import { watch, onMounted, computed } from 'vue'
 import { useAppStore } from './stores/app'
 import { useRecorder } from './composables/useRecorder'
 import { useWebSpeech } from './composables/useWebSpeech'
 import { useWhisper } from './composables/useWhisper'
+import { useHotkey, getKeyDisplayName } from './composables/useHotkey'
 import RecordButton from './components/RecordButton.vue'
 import TextDisplay from './components/TextDisplay.vue'
 import StatusIndicator from './components/StatusIndicator.vue'
 import EngineSelector from './components/EngineSelector.vue'
+import HotkeySettings from './components/HotkeySettings.vue'
 
 const appStore = useAppStore()
 const { startRecording, stopRecording, recordingStatus, error: recorderError } = useRecorder()
@@ -21,6 +23,45 @@ const {
   error: speechError,
 } = useWebSpeech()
 const { transcribe, checkHealth, isLoading: whisperLoading, error: whisperError } = useWhisper()
+
+// 快捷键按住说话
+const { currentHotkey, isHotkeyActive, setHotkey } = useHotkey({
+  onStart: () => handleHotkeyStart(),
+  onStop: () => handleHotkeyStop(),
+})
+
+const hotkeyDisplayName = computed(() => getKeyDisplayName(currentHotkey.value))
+
+async function handleHotkeyStart() {
+  const status = recordingStatus.value
+  if (status !== 'idle') return
+  await startRecording()
+  if (recordingStatus.value === 'recording') {
+    if (appStore.currentEngine === 'webSpeech' && isSupported.value) {
+      startRecognition()
+    }
+  }
+}
+
+async function handleHotkeyStop() {
+  if (recordingStatus.value !== 'recording') return
+  if (appStore.currentEngine === 'webSpeech') {
+    stopRecognition()
+  }
+  const blob = await stopRecording()
+  if (appStore.currentEngine === 'whisper') {
+    try {
+      const result = await transcribe(blob)
+      finalText.value += result.text
+    } catch {
+      // 错误已在 useWhisper 中处理
+    }
+  }
+}
+
+function handleHotkeyUpdate(keyCode: string) {
+  setHotkey(keyCode)
+}
 
 // 应用启动时检测后端可用性
 onMounted(() => {
@@ -93,6 +134,7 @@ function handleClear() {
     <main class="app-main">
       <section class="controls-section">
         <EngineSelector />
+        <HotkeySettings :current-hotkey="currentHotkey" @update="handleHotkeyUpdate" />
 
         <div class="status-row">
           <StatusIndicator :status="recordingStatus" />
@@ -130,6 +172,10 @@ function handleClear() {
           @clear="handleClear"
         />
       </section>
+
+      <footer class="hotkey-hint" :class="{ 'hotkey-hint--active': isHotkeyActive }">
+        <span>按住 <kbd>{{ hotkeyDisplayName }}</kbd> 快速录音</span>
+      </footer>
     </main>
   </div>
 </template>
@@ -248,5 +294,37 @@ function handleClear() {
   color: var(--danger-color, #dc2626);
   font-size: 0.9rem;
   text-align: center;
+}
+
+.hotkey-hint {
+  text-align: center;
+  padding: 0.75rem;
+  color: #6b7280;
+  font-size: 0.85rem;
+  border-top: 1px solid #e5e7eb;
+  transition: all 0.2s ease;
+}
+
+.hotkey-hint--active {
+  color: #dc2626;
+  background-color: #fef2f2;
+  border-color: #fecaca;
+}
+
+.hotkey-hint kbd {
+  display: inline-block;
+  padding: 0.1rem 0.4rem;
+  background-color: #f3f4f6;
+  border: 1px solid #d1d5db;
+  border-radius: 4px;
+  font-family: monospace;
+  font-size: 0.8rem;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+}
+
+.hotkey-hint--active kbd {
+  background-color: #fee2e2;
+  border-color: #fca5a5;
+  color: #dc2626;
 }
 </style>
