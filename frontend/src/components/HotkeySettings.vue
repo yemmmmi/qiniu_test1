@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted } from 'vue'
-import { getKeyDisplayName } from '../composables/useHotkey'
+import { getKeyDisplayName, setHotkeyListeningDisabled } from '../composables/useHotkey'
 
 const props = defineProps<{
   currentHotkey: string
@@ -16,6 +16,7 @@ const hotkeyDisplayName = computed(() => getKeyDisplayName(props.currentHotkey))
 
 function startListening() {
   isListening.value = true
+  setHotkeyListeningDisabled(true)
 }
 
 function handleKeyDown(event: KeyboardEvent) {
@@ -29,11 +30,13 @@ function handleKeyDown(event: KeyboardEvent) {
   if (ignoredKeys.includes(event.key)) return
 
   isListening.value = false
+  setHotkeyListeningDisabled(false)
   emit('update', event.code)
 }
 
 function cancelListening() {
   isListening.value = false
+  setHotkeyListeningDisabled(false)
 }
 
 // 点击外部取消监听

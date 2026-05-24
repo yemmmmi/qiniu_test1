@@ -80,6 +80,13 @@ export interface UseHotkeyOptions {
   onStop: () => void
 }
 
+// 全局标志：当 HotkeySettings 处于监听模式时，禁用快捷键触发
+let hotkeyListeningDisabled = false
+
+export function setHotkeyListeningDisabled(disabled: boolean): void {
+  hotkeyListeningDisabled = disabled
+}
+
 export function useHotkey(options: UseHotkeyOptions) {
   const currentHotkey = ref<string>(loadHotkey())
   const isHotkeyActive = ref(false)
@@ -95,6 +102,9 @@ export function useHotkey(options: UseHotkeyOptions) {
   function handleKeyDown(event: KeyboardEvent): void {
     // 只响应配置的快捷键
     if (event.code !== currentHotkey.value) return
+
+    // 快捷键设置模式中不触发
+    if (hotkeyListeningDisabled) return
 
     // 输入框内不触发
     if (isInputFocused()) return
