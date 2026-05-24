@@ -5,11 +5,14 @@ import { useRecorder } from './composables/useRecorder'
 import { useWebSpeech } from './composables/useWebSpeech'
 import { useWhisper } from './composables/useWhisper'
 import { useHotkey, getKeyDisplayName } from './composables/useHotkey'
+import { usePunctuation } from './composables/usePunctuation'
+import { processCommands, deleteLastSegment } from './composables/useVoiceCommands'
 import RecordButton from './components/RecordButton.vue'
 import TextDisplay from './components/TextDisplay.vue'
 import StatusIndicator from './components/StatusIndicator.vue'
 import EngineSelector from './components/EngineSelector.vue'
 import HotkeySettings from './components/HotkeySettings.vue'
+import CommandReference from './components/CommandReference.vue'
 
 const appStore = useAppStore()
 const { startRecording, stopRecording, recordingStatus, error: recorderError } = useRecorder()
@@ -24,6 +27,9 @@ const {
 } = useWebSpeech()
 const { transcribe, checkHealth, isLoading: whisperLoading, error: whisperError } = useWhisper()
 
+// 标点插入（仅用于 Web Speech 模式）
+const punctuation = usePunctuation()
+
 // 快捷键按住说话
 const { currentHotkey, isHotkeyActive, setHotkey } = useHotkey({
   onStart: () => handleHotkeyStart(),
@@ -35,6 +41,7 @@ const hotkeyDisplayName = computed(() => getKeyDisplayName(currentHotkey.value))
 async function handleHotkeyStart() {
   const status = recordingStatus.value
   if (status !== 'idle') return
+  punctuation.reset()
   await startRecording()
   if (recordingStatus.value === 'recording') {
     if (appStore.currentEngine === 'webSpeech' && isSupported.value) {
@@ -73,8 +80,45 @@ watch(recordingStatus, (status) => {
   appStore.setRecordingStatus(status)
 })
 
-watch(finalText, (text) => {
-  appStore.finalText = text
+// 追踪上一次 finalText 的值，用于计算增量
+let previousFinalText = ''
+
+watch(finalText, (newText) => {
+  // 计算新增的文本片段
+  const delta = newText.slice(previousFinalText.length)
+
+  if (delta && appStore.currentEngine === 'webSpeech') {
+    // Web Speech 模式：先处理语音指令，再处理标点
+    const commandResult = processCommands(delta, previousFinalText)
+
+    if (commandResult.command === '删除') {
+      // 执行删除操作
+      const newContent = deleteLastSegment(previousFinalText)
+      finalText.value = newContent
+      previousFinalText = newContent
+      appStore.finalText = newContent
+      return
+    }
+
+    if (commandResult.command !== null) {
+      // 指令匹配：使用处理后的文本（标点或换行）
+      const processed = previousFinalText + commandResult.processedText
+      finalText.value = processed
+      previousFinalText = processed
+      appStore.finalText = processed
+    } else {
+      // 非指令文本：添加智能标点
+      const withPunctuation = punctuation.addPunctuation(delta)
+      const processed = previousFinalText + withPunctuation
+      finalText.value = processed
+      previousFinalText = processed
+      appStore.finalText = processed
+    }
+  } else {
+    // Whisper 模式或无增量：直接同步
+    previousFinalText = newText
+    appStore.finalText = newText
+  }
 })
 
 watch(interimText, (text) => {
@@ -85,6 +129,7 @@ async function handleToggle() {
   const currentStatus = recordingStatus.value
 
   if (currentStatus === 'idle') {
+    punctuation.reset()
     await startRecording()
     // 录音开始后，如果是 Web Speech 引擎则同时启动语音识别
     if (recordingStatus.value === 'recording') {
@@ -120,6 +165,8 @@ async function handleToggle() {
 function handleClear() {
   finalText.value = ''
   interimText.value = ''
+  previousFinalText = ''
+  punctuation.reset()
   appStore.clearText()
 }
 </script>
@@ -171,6 +218,10 @@ function handleClear() {
           :interim-text="interimText"
           @clear="handleClear"
         />
+      </section>
+
+      <section class="command-section">
+        <CommandReference />
       </section>
 
       <footer class="hotkey-hint" :class="{ 'hotkey-hint--active': isHotkeyActive }">
