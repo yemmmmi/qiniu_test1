@@ -103,6 +103,7 @@ watch(finalText, (newText) => {
       previousFinalText = newContent
       appStore.finalText = newContent
       toast.success('✓ 已删除最后一段', 2000)
+      textDisplayRef.value?.focusAndScrollToEnd()
       return
     }
 
@@ -119,6 +120,7 @@ watch(finalText, (newText) => {
       } else {
         toast.success(`✓ 已插入${commandResult.command}`, 2000)
       }
+      textDisplayRef.value?.focusAndScrollToEnd()
     } else {
       // 非指令文本：添加智能标点
       const withPunctuation = punctuation.addPunctuation(delta)
