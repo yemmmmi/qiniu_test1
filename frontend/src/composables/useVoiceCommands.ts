@@ -92,14 +92,18 @@ export function processCommands(text: string, currentText: string): CommandResul
 export function deleteLastSegment(currentText: string): string {
   if (!currentText) return ''
 
-  // 按标点或换行分割，删除最后一个非空片段
-  // 匹配最后一个标点/换行之后的内容
+  // 去除末尾的标点和空白
+  const trimmed = currentText.replace(/[。，！？、；：\s]+$/, '')
+
+  if (!trimmed) return ''
+
+  // 找到最后一个标点的位置
   const segmentPattern = /[。，！？、；：\n][^。，！？、；：\n]*$/
-  const match = currentText.match(segmentPattern)
+  const match = trimmed.match(segmentPattern)
 
   if (match && match.index !== undefined) {
-    // 保留到最后一个分隔符（不含分隔符后的内容）
-    return currentText.slice(0, match.index + 1)
+    // 保留到最后一个分隔符（含分隔符本身）
+    return trimmed.slice(0, match.index + 1)
   }
 
   // 没有找到分隔符，清空全部文本
