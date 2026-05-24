@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, watch, nextTick } from 'vue'
 
 const props = defineProps<{
   finalText: string
@@ -8,10 +8,32 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   clear: []
+  'update:finalText': [value: string]
 }>()
 
+const textareaRef = ref<HTMLTextAreaElement | null>(null)
 const copySuccess = ref(false)
 const showClearConfirm = ref(false)
+
+// Sync textarea value when finalText prop changes externally (e.g., from voice input)
+watch(() => props.finalText, (newVal) => {
+  const textarea = textareaRef.value
+  if (!textarea) return
+  // Only update if the value actually differs (avoid cursor jump during user typing)
+  if (textarea.value !== newVal) {
+    textarea.value = newVal
+    // Scroll to bottom and place cursor at end when text is appended externally
+    nextTick(() => {
+      textarea.scrollTop = textarea.scrollHeight
+      textarea.selectionStart = textarea.selectionEnd = newVal.length
+    })
+  }
+})
+
+function handleInput(event: Event) {
+  const target = event.target as HTMLTextAreaElement
+  emit('update:finalText', target.value)
+}
 
 async function handleCopy() {
   const textToCopy = props.finalText + props.interimText
@@ -25,14 +47,14 @@ async function handleCopy() {
     }, 2000)
   } catch {
     // Fallback for browsers that don't support clipboard API
-    const textarea = document.createElement('textarea')
-    textarea.value = textToCopy
-    textarea.style.position = 'fixed'
-    textarea.style.opacity = '0'
-    document.body.appendChild(textarea)
-    textarea.select()
+    const tempTextarea = document.createElement('textarea')
+    tempTextarea.value = textToCopy
+    tempTextarea.style.position = 'fixed'
+    tempTextarea.style.opacity = '0'
+    document.body.appendChild(tempTextarea)
+    tempTextarea.select()
     document.execCommand('copy')
-    document.body.removeChild(textarea)
+    document.body.removeChild(tempTextarea)
     copySuccess.value = true
     setTimeout(() => {
       copySuccess.value = false
@@ -52,6 +74,19 @@ function confirmClear() {
 function cancelClear() {
   showClearConfirm.value = false
 }
+
+/**
+ * Expose method to allow parent to focus textarea and set cursor position
+ */
+function focusAndScrollToEnd() {
+  const textarea = textareaRef.value
+  if (!textarea) return
+  textarea.focus()
+  textarea.scrollTop = textarea.scrollHeight
+  textarea.selectionStart = textarea.selectionEnd = textarea.value.length
+}
+
+defineExpose({ focusAndScrollToEnd, textareaRef })
 </script>
 
 <template>
@@ -86,13 +121,14 @@ function cancelClear() {
     </div>
 
     <div class="text-display__content">
-      <template v-if="finalText || interimText">
-        <span class="text-display__final">{{ finalText }}</span>
-        <span v-if="interimText" class="text-display__interim">{{ interimText }}</span>
-      </template>
-      <p v-else class="text-display__placeholder">
-        点击"开始录音"后对着麦克风说话，识别文字将显示在此处
-      </p>
+      <textarea
+        ref="textareaRef"
+        class="text-display__textarea"
+        :value="finalText"
+        placeholder="点击「开始录音」后对着麦克风说话，识别文字将显示在此处。您也可以直接在此编辑文本。"
+        @input="handleInput"
+      ></textarea>
+      <p v-if="interimText" class="text-display__interim">{{ interimText }}</p>
     </div>
 
     <!-- Copy success toast -->
@@ -189,27 +225,36 @@ function cancelClear() {
 
 .text-display__content {
   padding: 1rem;
-  min-height: 120px;
-  line-height: 1.8;
-  font-size: 1rem;
-  white-space: pre-wrap;
-  word-break: break-word;
 }
 
-.text-display__final {
+.text-display__textarea {
+  width: 100%;
+  min-height: 150px;
+  border: none;
+  outline: none;
+  resize: none;
+  background: transparent;
+  font-family: inherit;
+  font-size: 1rem;
+  line-height: 1.8;
   color: #111827;
+  white-space: pre-wrap;
+  word-break: break-word;
+  field-sizing: content;
+}
+
+.text-display__textarea::placeholder {
+  color: var(--text-secondary, #6b7280);
+  font-size: 0.9rem;
 }
 
 .text-display__interim {
   color: #9ca3af;
   font-style: italic;
-}
-
-.text-display__placeholder {
-  color: var(--text-secondary, #6b7280);
-  font-size: 0.9rem;
-  text-align: center;
-  padding: 2rem 1rem;
+  font-size: 0.95rem;
+  margin-top: 0.5rem;
+  padding-top: 0.5rem;
+  border-top: 1px dashed var(--border-color, #e5e7eb);
 }
 
 /* Toast notification */

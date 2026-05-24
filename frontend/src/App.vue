@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { watch, onMounted, computed } from 'vue'
+import { watch, onMounted, computed, ref } from 'vue'
 import { useAppStore } from './stores/app'
 import { useRecorder } from './composables/useRecorder'
 import { useWebSpeech } from './composables/useWebSpeech'
 import { useWhisper } from './composables/useWhisper'
 import { useHotkey, getKeyDisplayName } from './composables/useHotkey'
 import { usePunctuation } from './composables/usePunctuation'
+import { useToast } from './composables/useToast'
 import { processCommands, deleteLastSegment } from './composables/useVoiceCommands'
 import RecordButton from './components/RecordButton.vue'
 import TextDisplay from './components/TextDisplay.vue'
@@ -16,6 +17,8 @@ import CommandReference from './components/CommandReference.vue'
 import ToastContainer from './components/ToastContainer.vue'
 
 const appStore = useAppStore()
+const toast = useToast()
+const textDisplayRef = ref<InstanceType<typeof TextDisplay> | null>(null)
 const { startRecording, stopRecording, recordingStatus, error: recorderError } = useRecorder()
 const {
   startRecognition,
@@ -45,6 +48,7 @@ async function handleHotkeyStart() {
   punctuation.reset()
   await startRecording()
   if (recordingStatus.value === 'recording') {
+    textDisplayRef.value?.focusAndScrollToEnd()
     if (appStore.currentEngine === 'webSpeech' && isSupported.value) {
       startRecognition()
     }
@@ -98,6 +102,8 @@ watch(finalText, (newText) => {
       finalText.value = newContent
       previousFinalText = newContent
       appStore.finalText = newContent
+      toast.success('已删除最后一段', 2000)
+      textDisplayRef.value?.focusAndScrollToEnd()
       return
     }
 
@@ -107,10 +113,27 @@ watch(finalText, (newText) => {
       finalText.value = processed
       previousFinalText = processed
       appStore.finalText = processed
+
+      // Toast feedback for voice commands
+      if (commandResult.command === '换行') {
+        toast.success('已换行', 2000)
+      } else {
+        toast.success(`已插入${commandResult.command}`, 2000)
+      }
+      textDisplayRef.value?.focusAndScrollToEnd()
     } else {
       // 非指令文本：添加智能标点
       const withPunctuation = punctuation.addPunctuation(delta)
-      const processed = previousFinalText + withPunctuation
+      // 如果现有文本不以标点/换行/空白结尾，插入逗号分隔
+      let separator = ''
+      if (previousFinalText.length > 0) {
+        const lastChar = previousFinalText[previousFinalText.length - 1]
+        const endsWithPunctuation = /[。，！？、；：\n\s""''（）《》【】…—·\.\,\!\?\;\:]/.test(lastChar)
+        if (!endsWithPunctuation) {
+          separator = '，'
+        }
+      }
+      const processed = previousFinalText + separator + withPunctuation
       finalText.value = processed
       previousFinalText = processed
       appStore.finalText = processed
@@ -134,6 +157,7 @@ async function handleToggle() {
     await startRecording()
     // 录音开始后，如果是 Web Speech 引擎则同时启动语音识别
     if (recordingStatus.value === 'recording') {
+      textDisplayRef.value?.focusAndScrollToEnd()
       if (appStore.currentEngine === 'webSpeech' && isSupported.value) {
         startRecognition()
       }
@@ -169,6 +193,13 @@ function handleClear() {
   previousFinalText = ''
   punctuation.reset()
   appStore.clearText()
+}
+
+function handleTextEdit(newText: string) {
+  // User edited text directly in textarea - sync to all state
+  finalText.value = newText
+  previousFinalText = newText
+  appStore.finalText = newText
 }
 </script>
 
@@ -221,8 +252,10 @@ function handleClear() {
       <!-- 文本显示区 -->
       <section class="text-section">
         <TextDisplay
+          ref="textDisplayRef"
           :final-text="finalText"
           :interim-text="interimText"
+          @update:final-text="handleTextEdit"
           @clear="handleClear"
         />
       </section>
