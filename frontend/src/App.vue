@@ -14,11 +14,15 @@ import StatusIndicator from './components/StatusIndicator.vue'
 import EngineSelector from './components/EngineSelector.vue'
 import HotkeySettings from './components/HotkeySettings.vue'
 import CommandReference from './components/CommandReference.vue'
+import HistoryPanel from './components/HistoryPanel.vue'
 import ToastContainer from './components/ToastContainer.vue'
+import { saveRecord } from './utils/history'
 
 const appStore = useAppStore()
 const toast = useToast()
 const textDisplayRef = ref<InstanceType<typeof TextDisplay> | null>(null)
+const historyPanelRef = ref<InstanceType<typeof HistoryPanel> | null>(null)
+let recordingStartTime = 0
 const { startRecording, stopRecording, recordingStatus, error: recorderError } = useRecorder()
 const {
   startRecognition,
@@ -46,6 +50,7 @@ async function handleHotkeyStart() {
   const status = recordingStatus.value
   if (status !== 'idle') return
   punctuation.reset()
+  recordingStartTime = Date.now()
   await startRecording()
   if (recordingStatus.value === 'recording') {
     textDisplayRef.value?.focusAndScrollToEnd()
@@ -57,6 +62,7 @@ async function handleHotkeyStart() {
 
 async function handleHotkeyStop() {
   if (recordingStatus.value !== 'recording') return
+  const duration = (Date.now() - recordingStartTime) / 1000
   if (appStore.currentEngine === 'webSpeech') {
     stopRecognition()
   }
@@ -69,6 +75,8 @@ async function handleHotkeyStop() {
       // 错误已在 useWhisper 中处理
     }
   }
+  // 保存历史记录
+  saveToHistory(duration)
 }
 
 function handleHotkeyUpdate(keyCode: string) {
@@ -154,6 +162,7 @@ async function handleToggle() {
 
   if (currentStatus === 'idle') {
     punctuation.reset()
+    recordingStartTime = Date.now()
     await startRecording()
     // 录音开始后，如果是 Web Speech 引擎则同时启动语音识别
     if (recordingStatus.value === 'recording') {
@@ -163,6 +172,7 @@ async function handleToggle() {
       }
     }
   } else if (currentStatus === 'recording') {
+    const duration = (Date.now() - recordingStartTime) / 1000
     // 停止语音识别（Web Speech 模式下）
     if (appStore.currentEngine === 'webSpeech') {
       stopRecognition()
@@ -184,7 +194,35 @@ async function handleToggle() {
       console.log('Blob 大小:', blob.size, 'bytes')
       console.log('Blob 类型:', blob.type)
     }
+
+    // 保存历史记录
+    saveToHistory(duration)
   }
+}
+
+/**
+ * 保存当前会话到历史记录
+ */
+function saveToHistory(duration: number) {
+  // 使用 nextTick 延迟，确保 finalText 已更新（尤其是 Whisper 模式）
+  setTimeout(() => {
+    const text = finalText.value.trim()
+    if (!text) return
+    saveRecord({
+      timestamp: Date.now(),
+      text,
+      engine: appStore.currentEngine,
+      duration,
+    })
+    historyPanelRef.value?.refresh()
+  }, 500)
+}
+
+function handleHistoryLoad(text: string) {
+  finalText.value = text
+  previousFinalText = text
+  appStore.finalText = text
+  textDisplayRef.value?.focusAndScrollToEnd()
 }
 
 function handleClear() {
@@ -265,6 +303,15 @@ function handleTextEdit(newText: string) {
         <CommandReference />
       </section>
 
+      <!-- 历史记录面板 -->
+      <section class="history-section">
+        <HistoryPanel
+          ref="historyPanelRef"
+          :current-text="finalText"
+          @load="handleHistoryLoad"
+        />
+      </section>
+
       <!-- 快捷键提示 -->
       <footer class="hotkey-hint" :class="{ 'hotkey-hint--active': isHotkeyActive }">
         <span>按住 <kbd>{{ hotkeyDisplayName }}</kbd> 快速录音</span>
@@ -339,6 +386,10 @@ function handleTextEdit(newText: string) {
 }
 
 .command-section {
+  width: 100%;
+}
+
+.history-section {
   width: 100%;
 }
 
