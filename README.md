@@ -39,6 +39,30 @@
 
 ## 快速开始
 
+### 一键启动（Windows）
+
+在项目根目录下运行：
+
+```bash
+.\start.bat
+```
+
+也可以在文件管理器中双击 `start.bat`。脚本会自动安装依赖、启动前后端服务并打开浏览器。
+
+### 安装依赖
+
+首次运行或依赖更新后需要执行：
+
+```bash
+# 前端依赖
+cd frontend
+npm install
+
+# 后端依赖
+cd backend
+pip install -r requirements.txt
+```
+
 ### 前置要求
 
 - Node.js >= 18
