@@ -102,7 +102,7 @@ watch(finalText, (newText) => {
       finalText.value = newContent
       previousFinalText = newContent
       appStore.finalText = newContent
-      toast.success('✓ 已删除最后一段', 2000)
+      toast.success('已删除最后一段', 2000)
       textDisplayRef.value?.focusAndScrollToEnd()
       return
     }
@@ -116,9 +116,9 @@ watch(finalText, (newText) => {
 
       // Toast feedback for voice commands
       if (commandResult.command === '换行') {
-        toast.success('✓ 已换行', 2000)
+        toast.success('已换行', 2000)
       } else {
-        toast.success(`✓ 已插入${commandResult.command}`, 2000)
+        toast.success(`已插入${commandResult.command}`, 2000)
       }
       textDisplayRef.value?.focusAndScrollToEnd()
     } else {
