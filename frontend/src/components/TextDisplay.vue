@@ -154,9 +154,9 @@ function cancelClear() {
   display: inline-flex;
   align-items: center;
   gap: 0.25rem;
-  padding: 0.375rem 0.75rem;
+  padding: 0.5rem 0.75rem;
   min-width: 44px;
-  min-height: 36px;
+  min-height: 44px;
   border: 1px solid #d1d5db;
   border-radius: 6px;
   background-color: #ffffff;

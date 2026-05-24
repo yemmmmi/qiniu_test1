@@ -89,10 +89,13 @@ onUnmounted(() => {
   align-items: center;
   gap: 0.75rem;
   padding: 0.5rem 1rem;
-  background-color: #f9fafb;
-  border: 1px solid #e5e7eb;
-  border-radius: 8px;
+  background-color: var(--bg-secondary, #f9fafb);
+  border: 1px solid var(--border-color, #e5e7eb);
+  border-radius: var(--radius-md, 8px);
   font-size: 0.85rem;
+  flex-wrap: wrap;
+  justify-content: center;
+  width: 100%;
 }
 
 .hotkey-settings__current {
@@ -102,7 +105,7 @@ onUnmounted(() => {
 }
 
 .hotkey-settings__label {
-  color: #6b7280;
+  color: var(--text-secondary, #6b7280);
 }
 
 .hotkey-settings__key {
@@ -113,23 +116,28 @@ onUnmounted(() => {
   border-radius: 4px;
   font-family: monospace;
   font-size: 0.8rem;
-  color: #374151;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  color: var(--text-color, #374151);
+  box-shadow: var(--shadow-sm, 0 1px 2px rgba(0, 0, 0, 0.05));
 }
 
 .hotkey-settings__btn {
-  padding: 0.3rem 0.75rem;
+  padding: 0.5rem 0.75rem;
+  min-height: 44px;
+  min-width: 44px;
   background-color: #fff;
   border: 1px solid #d1d5db;
-  border-radius: 6px;
+  border-radius: var(--radius-sm, 6px);
   font-size: 0.8rem;
-  color: #374151;
+  color: var(--text-color, #374151);
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: all var(--transition-fast, 0.15s ease);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .hotkey-settings__btn:hover {
-  background-color: #f3f4f6;
+  background-color: var(--bg-tertiary, #f3f4f6);
   border-color: #9ca3af;
 }
 
@@ -140,7 +148,7 @@ onUnmounted(() => {
 }
 
 .hotkey-settings__prompt {
-  color: #2563eb;
+  color: var(--primary-color, #2563eb);
   font-weight: 500;
   animation: pulse-text 1.5s ease-in-out infinite;
 }
@@ -151,16 +159,28 @@ onUnmounted(() => {
 }
 
 .hotkey-settings__cancel {
-  padding: 0.2rem 0.5rem;
+  padding: 0.5rem 0.75rem;
+  min-height: 44px;
+  min-width: 44px;
   background: none;
   border: 1px solid #d1d5db;
   border-radius: 4px;
-  font-size: 0.75rem;
-  color: #6b7280;
+  font-size: 0.8rem;
+  color: var(--text-secondary, #6b7280);
   cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .hotkey-settings__cancel:hover {
-  background-color: #f3f4f6;
+  background-color: var(--bg-tertiary, #f3f4f6);
+}
+
+@media (max-width: 374px) {
+  .hotkey-settings {
+    padding: 0.5rem 0.75rem;
+    gap: 0.5rem;
+  }
 }
 </style>

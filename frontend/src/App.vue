@@ -13,6 +13,7 @@ import StatusIndicator from './components/StatusIndicator.vue'
 import EngineSelector from './components/EngineSelector.vue'
 import HotkeySettings from './components/HotkeySettings.vue'
 import CommandReference from './components/CommandReference.vue'
+import ToastContainer from './components/ToastContainer.vue'
 
 const appStore = useAppStore()
 const { startRecording, stopRecording, recordingStatus, error: recorderError } = useRecorder()
@@ -174,87 +175,116 @@ function handleClear() {
 <template>
   <div id="app">
     <header class="app-header">
-      <h1>语音输入法</h1>
+      <h1 class="app-header__title">语音输入法</h1>
       <p class="app-header__desc">支持 Web Speech API 和 Whisper 双引擎的在线语音转文字工具</p>
     </header>
 
     <main class="app-main">
-      <section class="controls-section">
-        <EngineSelector />
-        <HotkeySettings :current-hotkey="currentHotkey" @update="handleHotkeyUpdate" />
+      <div class="app-layout">
+        <!-- Left column: Controls -->
+        <section class="controls-column">
+          <div class="controls-section">
+            <EngineSelector />
+            <HotkeySettings :current-hotkey="currentHotkey" @update="handleHotkeyUpdate" />
 
-        <div class="status-row">
-          <StatusIndicator :status="recordingStatus" />
-          <span class="status-text">
-            {{ recordingStatus === 'idle'
-              ? (whisperLoading ? '转写中...' : '就绪')
-              : recordingStatus === 'recording'
-                ? '录音中...'
-                : '处理中...' }}
-          </span>
-          <span v-if="isListening && appStore.currentEngine === 'webSpeech'" class="listening-badge">识别中</span>
-          <span v-if="whisperLoading" class="whisper-badge">Whisper 处理中</span>
-        </div>
+            <div class="status-row">
+              <StatusIndicator :status="recordingStatus" />
+              <span class="status-text">
+                {{ recordingStatus === 'idle'
+                  ? (whisperLoading ? '转写中...' : '就绪')
+                  : recordingStatus === 'recording'
+                    ? '录音中...'
+                    : '处理中...' }}
+              </span>
+              <span v-if="isListening && appStore.currentEngine === 'webSpeech'" class="listening-badge">识别中</span>
+              <span v-if="whisperLoading" class="whisper-badge">Whisper 处理中</span>
+            </div>
 
-        <RecordButton :status="recordingStatus" :disabled="whisperLoading" @toggle="handleToggle" />
+            <RecordButton :status="recordingStatus" :disabled="whisperLoading" @toggle="handleToggle" />
 
-        <!-- Whisper 加载指示器 -->
-        <div v-if="whisperLoading" class="whisper-loading">
-          <div class="whisper-loading__spinner"></div>
-          <span class="whisper-loading__text">正在使用 Whisper 进行高精度转写...</span>
-        </div>
+            <!-- Whisper 加载指示器 -->
+            <div v-if="whisperLoading" class="whisper-loading">
+              <div class="loading-spinner"></div>
+              <span class="whisper-loading__text">正在使用 Whisper 进行高精度转写...</span>
+            </div>
 
-        <p v-if="!isSupported && appStore.currentEngine === 'webSpeech'" class="warning-msg">
-          当前浏览器不支持 Web Speech API，请使用 Chrome 或 Edge 等支持此功能的浏览器
-        </p>
-        <p v-if="recorderError" class="error-msg">{{ recorderError }}</p>
-        <p v-if="speechError && appStore.currentEngine === 'webSpeech'" class="error-msg">{{ speechError }}</p>
-        <p v-if="whisperError && appStore.currentEngine === 'whisper'" class="error-msg">{{ whisperError }}</p>
-      </section>
+            <p v-if="!isSupported && appStore.currentEngine === 'webSpeech'" class="warning-msg">
+              当前浏览器不支持 Web Speech API，请使用 Chrome 或 Edge 等支持此功能的浏览器
+            </p>
+            <p v-if="recorderError" class="error-msg">{{ recorderError }}</p>
+            <p v-if="speechError && appStore.currentEngine === 'webSpeech'" class="error-msg">{{ speechError }}</p>
+            <p v-if="whisperError && appStore.currentEngine === 'whisper'" class="error-msg">{{ whisperError }}</p>
+          </div>
 
-      <section class="text-section">
-        <TextDisplay
-          :final-text="finalText"
-          :interim-text="interimText"
-          @clear="handleClear"
-        />
-      </section>
+          <div class="command-section">
+            <CommandReference />
+          </div>
+        </section>
 
-      <section class="command-section">
-        <CommandReference />
-      </section>
+        <!-- Right column: Text display -->
+        <section class="text-column">
+          <TextDisplay
+            :final-text="finalText"
+            :interim-text="interimText"
+            @clear="handleClear"
+          />
+        </section>
+      </div>
 
       <footer class="hotkey-hint" :class="{ 'hotkey-hint--active': isHotkeyActive }">
         <span>按住 <kbd>{{ hotkeyDisplayName }}</kbd> 快速录音</span>
       </footer>
     </main>
+
+    <!-- Toast notifications -->
+    <ToastContainer />
   </div>
 </template>
 
 <style scoped>
 .app-header {
   text-align: center;
-  padding: 2rem 1rem 1rem;
+  padding: 1.5rem 1rem 1rem;
+  border-bottom: 1px solid var(--border-color, #e5e7eb);
+  background-color: var(--bg-color, #ffffff);
 }
 
-.app-header h1 {
-  font-size: 1.8rem;
+.app-header__title {
+  font-size: 1.6rem;
   color: var(--primary-color, #1a56db);
-  margin-bottom: 0.5rem;
+  margin-bottom: 0.35rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
 }
 
 .app-header__desc {
   color: var(--text-secondary, #6b7280);
-  font-size: 0.95rem;
+  font-size: 0.9rem;
 }
 
 .app-main {
-  max-width: 800px;
+  flex: 1;
+  max-width: var(--container-max, 1200px);
+  width: 100%;
   margin: 0 auto;
-  padding: 1.5rem 1rem;
+  padding: 1.5rem var(--container-padding, 1rem);
   display: flex;
   flex-direction: column;
-  gap: 2rem;
+  gap: 1.5rem;
+}
+
+/* Responsive layout container */
+.app-layout {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+/* Controls column */
+.controls-column {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
 }
 
 .controls-section {
@@ -262,20 +292,28 @@ function handleClear() {
   flex-direction: column;
   align-items: center;
   gap: 1.25rem;
-  padding: 2rem;
+  padding: 1.5rem;
   border: 1px solid var(--border-color, #e5e7eb);
-  border-radius: 12px;
-  background-color: #fafbfc;
+  border-radius: var(--radius-lg, 12px);
+  background-color: var(--bg-secondary, #f9fafb);
 }
 
-.text-section {
+.command-section {
+  width: 100%;
+}
+
+/* Text column */
+.text-column {
   position: relative;
+  min-height: 200px;
 }
 
 .status-row {
   display: flex;
   align-items: center;
   gap: 0.5rem;
+  flex-wrap: wrap;
+  justify-content: center;
 }
 
 .status-text {
@@ -285,11 +323,11 @@ function handleClear() {
 
 .listening-badge {
   font-size: 0.75rem;
-  background-color: #10b981;
+  background-color: var(--success-color, #059669);
   color: #fff;
   padding: 0.15rem 0.5rem;
   border-radius: 9999px;
-  margin-left: 0.5rem;
+  margin-left: 0.25rem;
 }
 
 .whisper-badge {
@@ -298,84 +336,134 @@ function handleClear() {
   color: #fff;
   padding: 0.15rem 0.5rem;
   border-radius: 9999px;
-  margin-left: 0.5rem;
+  margin-left: 0.25rem;
 }
 
 .whisper-loading {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  padding: 0.5rem 1rem;
-  background-color: #eef2ff;
-  border: 1px solid #c7d2fe;
-  border-radius: 8px;
-}
-
-.whisper-loading__spinner {
-  width: 16px;
-  height: 16px;
-  border: 2px solid #c7d2fe;
-  border-top-color: #6366f1;
-  border-radius: 50%;
-  animation: spin 0.8s linear infinite;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  background-color: var(--primary-light, #eff6ff);
+  border: 1px solid var(--primary-border, #bfdbfe);
+  border-radius: var(--radius-md, 8px);
+  width: 100%;
+  max-width: 360px;
 }
 
 .whisper-loading__text {
   font-size: 0.85rem;
-  color: #4f46e5;
-}
-
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
+  color: var(--primary-color, #1a56db);
 }
 
 .warning-msg {
-  color: #d97706;
-  font-size: 0.9rem;
+  color: var(--warning-color, #d97706);
+  font-size: 0.875rem;
   text-align: center;
-  background-color: #fffbeb;
+  background-color: var(--warning-light, #fffbeb);
   padding: 0.5rem 1rem;
-  border-radius: 6px;
-  border: 1px solid #fde68a;
+  border-radius: var(--radius-sm, 6px);
+  border: 1px solid var(--warning-border, #fde68a);
+  width: 100%;
 }
 
 .error-msg {
   color: var(--danger-color, #dc2626);
-  font-size: 0.9rem;
+  font-size: 0.875rem;
   text-align: center;
 }
 
 .hotkey-hint {
   text-align: center;
   padding: 0.75rem;
-  color: #6b7280;
+  color: var(--text-secondary, #6b7280);
   font-size: 0.85rem;
-  border-top: 1px solid #e5e7eb;
-  transition: all 0.2s ease;
+  border-top: 1px solid var(--border-color, #e5e7eb);
+  transition: all var(--transition-normal, 0.2s ease);
+  margin-top: auto;
 }
 
 .hotkey-hint--active {
-  color: #dc2626;
-  background-color: #fef2f2;
-  border-color: #fecaca;
+  color: var(--danger-color, #dc2626);
+  background-color: var(--danger-light, #fef2f2);
+  border-color: var(--danger-border, #fecaca);
 }
 
 .hotkey-hint kbd {
   display: inline-block;
   padding: 0.1rem 0.4rem;
-  background-color: #f3f4f6;
+  background-color: var(--bg-tertiary, #f3f4f6);
   border: 1px solid #d1d5db;
   border-radius: 4px;
   font-family: monospace;
   font-size: 0.8rem;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  box-shadow: var(--shadow-sm, 0 1px 2px rgba(0, 0, 0, 0.05));
 }
 
 .hotkey-hint--active kbd {
   background-color: #fee2e2;
   border-color: #fca5a5;
-  color: #dc2626;
+  color: var(--danger-color, #dc2626);
+}
+
+/* ===== Desktop layout: two columns at >= 768px ===== */
+@media (min-width: 768px) {
+  .app-header {
+    padding: 2rem 1.5rem 1.25rem;
+  }
+
+  .app-header__title {
+    font-size: 2rem;
+  }
+
+  .app-main {
+    padding: 2rem 1.5rem;
+  }
+
+  .app-layout {
+    flex-direction: row;
+    align-items: flex-start;
+    gap: 2rem;
+  }
+
+  .controls-column {
+    flex: 0 0 380px;
+    max-width: 380px;
+    position: sticky;
+    top: 1rem;
+  }
+
+  .text-column {
+    flex: 1;
+    min-height: 400px;
+  }
+}
+
+/* Large desktop */
+@media (min-width: 1024px) {
+  .controls-column {
+    flex: 0 0 420px;
+    max-width: 420px;
+  }
+
+  .app-main {
+    padding: 2rem 2rem;
+  }
+}
+
+/* Small mobile adjustments */
+@media (max-width: 374px) {
+  .app-header__title {
+    font-size: 1.3rem;
+  }
+
+  .app-header__desc {
+    font-size: 0.8rem;
+  }
+
+  .controls-section {
+    padding: 1rem;
+    gap: 1rem;
+  }
 }
 </style>
