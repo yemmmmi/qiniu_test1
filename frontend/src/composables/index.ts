@@ -6,3 +6,4 @@ export { useHotkey, getKeyDisplayName, setHotkeyListeningDisabled } from './useH
 export { usePunctuation, processPunctuation } from './usePunctuation'
 export { useVoiceCommands, processCommands, deleteLastSegment, COMMAND_MAP, COMMAND_KEYWORDS, CLEAR_ALL } from './useVoiceCommands'
 export { useToast } from './useToast'
+export { useAuth } from './useAuth'

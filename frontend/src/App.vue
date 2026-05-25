@@ -7,6 +7,7 @@ import { useWhisper } from './composables/useWhisper'
 import { useHotkey, getKeyDisplayName } from './composables/useHotkey'
 import { usePunctuation } from './composables/usePunctuation'
 import { useToast } from './composables/useToast'
+import { useAuth } from './composables/useAuth'
 import { processCommands, deleteLastSegment } from './composables/useVoiceCommands'
 import RecordButton from './components/RecordButton.vue'
 import TextDisplay from './components/TextDisplay.vue'
@@ -19,9 +20,11 @@ import { saveRecord } from './utils/history'
 // 懒加载非核心组件（默认折叠状态，不影响首屏）
 const CommandSettings = defineAsyncComponent(() => import('./components/CommandSettings.vue'))
 const HistoryPanel = defineAsyncComponent(() => import('./components/HistoryPanel.vue'))
+const LoginPanel = defineAsyncComponent(() => import('./components/LoginPanel.vue'))
 
 const appStore = useAppStore()
 const toast = useToast()
+const { isLoggedIn, currentUser } = useAuth()
 const textDisplayRef = ref<InstanceType<typeof TextDisplay> | null>(null)
 const historyPanelRef = ref<InstanceType<typeof HistoryPanel> | null>(null)
 let recordingStartTime = 0
@@ -301,11 +304,18 @@ function handleTextEdit(newText: string) {
 <template>
   <div id="app">
     <header class="app-header">
-      <h1 class="app-header__title">🎙️ 语音输入法</h1>
+      <div class="app-header__top">
+        <h1 class="app-header__title">🎙️ 语音输入法</h1>
+        <span v-if="isLoggedIn" class="app-header__login-status">欢迎, {{ currentUser }}</span>
+      </div>
       <p class="app-header__desc">支持 Web Speech API 和 Whisper 双引擎的在线语音转文字工具</p>
     </header>
 
     <main class="app-main">
+      <!-- 登录/注册面板 -->
+      <section class="login-section">
+        <LoginPanel />
+      </section>
       <!-- 控制区 -->
       <section class="controls-section">
         <div class="controls-row">
@@ -401,6 +411,22 @@ function handleTextEdit(newText: string) {
   border-bottom: 1px solid var(--border-color, #e5e7eb);
 }
 
+.app-header__top {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  position: relative;
+}
+
+.app-header__login-status {
+  position: absolute;
+  right: 0;
+  font-size: 0.85rem;
+  color: var(--primary-color, #1a56db);
+  font-weight: 500;
+}
+
 .app-header__title {
   font-size: 2rem;
   color: var(--primary-color, #1a56db);
@@ -411,6 +437,10 @@ function handleTextEdit(newText: string) {
 .app-header__desc {
   color: var(--text-secondary, #6b7280);
   font-size: 0.9rem;
+}
+
+.login-section {
+  width: 100%;
 }
 
 .app-main {
