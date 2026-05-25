@@ -1,6 +1,9 @@
 import { ref } from 'vue'
 import { useAppStore } from '../stores/app'
 
+/** 后端 API 基础 URL，生产环境通过环境变量配置 */
+const API_BASE = import.meta.env.VITE_API_BASE_URL || ''
+
 /**
  * Whisper API 封装 composable
  * 将录制的音频 Blob 通过 FormData 发送到后端进行高精度转写
@@ -22,7 +25,7 @@ export function useWhisper() {
       const formData = new FormData()
       formData.append('audio', blob, 'recording.webm')
 
-      const response = await fetch('/api/transcribe', {
+      const response = await fetch(`${API_BASE}/api/transcribe`, {
         method: 'POST',
         body: formData,
         signal: AbortSignal.timeout(30000),
@@ -69,7 +72,7 @@ export function useWhisper() {
     const appStore = useAppStore()
 
     try {
-      const response = await fetch('/api/health', {
+      const response = await fetch(`${API_BASE}/api/health`, {
         method: 'GET',
         signal: AbortSignal.timeout(5000),
       })

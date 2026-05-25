@@ -31,3 +31,10 @@ Thumbs.db
 # Logs
 *.log
 npm-debug.log*
+
+# Kiro
+.kiro/
+
+# Local notes
+开发规划.md
+新建 文本文档.txt

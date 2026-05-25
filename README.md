@@ -169,6 +169,34 @@ uvicorn app.main:app --reload
 | SlowAPI | 0.1.9 |
 | python-dotenv | 1.0.1 |
 
+## 部署
+
+### 前端部署（Vercel）
+
+1. 在 [Vercel](https://vercel.com) 导入 GitHub 仓库
+2. 设置 Root Directory 为 `frontend`
+3. Framework Preset 选择 `Vite`
+4. 在 Environment Variables 中添加：
+   - `VITE_API_BASE_URL` = 你的后端生产 URL（如 `https://your-backend.railway.app`）
+5. 点击 Deploy
+
+### 后端部署（Railway）
+
+1. 在 [Railway](https://railway.app) 创建新项目，连接 GitHub 仓库
+2. 设置 Root Directory 为 `backend`
+3. 在 Variables 中添加：
+   - `OPENAI_API_KEY` = 你的 OpenAI API Key
+   - `ALLOWED_ORIGINS` = 你的 Vercel 前端域名（如 `https://your-app.vercel.app`）
+   - `RATE_LIMIT` = `10/minute`
+4. Railway 会自动检测 Python 项目并部署
+
+### 部署后验证
+
+- 访问 Vercel 前端 URL，确认页面正常加载
+- 使用 Web Speech 模式录音，验证基础功能
+- 切换到 Whisper 模式，验证后端连通性
+- 检查浏览器控制台无 CORS 错误
+
 ## 开发说明
 
 - 前端 dev server 自动将 `/api` 请求代理到后端 `http://localhost:8000`
