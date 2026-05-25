@@ -2,6 +2,8 @@
 
 一个基于 Web 的语音转文字工具，帮助用户通过语音高效输入文本。支持 Web Speech API（实时识别）和 OpenAI Whisper（高精度识别）双引擎，提供按钮录音和快捷键按住说话两种输入模式。
 
+## 演示demo链接
+   https://www.bilibili.com/video/BV13YGd6GEMR/?spm_id_from=333.1387.homepage.video_card.click&vd_source=3741d9792c0d42c0c77bab411d78c299
 ## 功能特性
 
 - 🎙️ **语音录制** — 浏览器内麦克风录音，一键开始/停止
@@ -39,7 +41,6 @@
 │ Rate Limiter    │  │ bcrypt + JWT      │
 └─────────────────┘  └───────────────────┘
 ```
-
 ## 快速开始
 
 ### 一键启动（Windows）
