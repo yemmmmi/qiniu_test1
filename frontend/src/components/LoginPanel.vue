@@ -93,7 +93,12 @@ async function handleRegister() {
 
 function handleLogout() {
   logout()
-  toast.info('已退出登录')
+  // 退出登录时重置本地配置为默认值
+  localStorage.setItem('voice-input-hotkey', 'Space')
+  localStorage.removeItem('voice-input-custom-commands')
+  toast.info('已退出登录，配置已重置为默认')
+  // 刷新页面让所有组件重新初始化
+  setTimeout(() => window.location.reload(), 500)
 }
 </script>
 
