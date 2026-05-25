@@ -88,7 +88,8 @@ async function handleHotkeyStart() {
   recordingStartTime = Date.now()
   await startRecording()
   if (recordingStatus.value === 'recording') {
-    textDisplayRef.value?.focusAndScrollToEnd()
+    // 不在此处聚焦 textarea，避免快捷键字符被输入到文本框
+    // 文本追加时会自动聚焦
     if (appStore.currentEngine === 'webSpeech' && isSupported.value) {
       startRecognition()
     }
