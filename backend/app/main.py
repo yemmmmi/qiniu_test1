@@ -6,6 +6,7 @@ from slowapi.errors import RateLimitExceeded
 from app.config import settings
 from app.middleware.rate_limit import limiter
 from app.routers.transcribe import router as transcribe_router
+from app.routers.polish import router as polish_router
 
 app = FastAPI(
     title="语音输入法 API",
@@ -40,6 +41,7 @@ app.add_middleware(
 
 # 注册路由
 app.include_router(transcribe_router)
+app.include_router(polish_router)
 
 
 @app.get("/api/health")
