@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { ref, watch, nextTick } from 'vue'
+import { usePolish } from '../composables/usePolish'
+import { useToast } from '../composables/useToast'
 
 const props = defineProps<{
   finalText: string
@@ -14,6 +16,22 @@ const emit = defineEmits<{
 const textareaRef = ref<HTMLTextAreaElement | null>(null)
 const copySuccess = ref(false)
 const showClearConfirm = ref(false)
+
+// AI 润色
+const { polish, isPolishing } = usePolish()
+const toast = useToast()
+const polishModel = ref<'deepseek-v4-flash' | 'deepseek-v4-pro'>('deepseek-v4-flash')
+
+async function handlePolish() {
+  if (!props.finalText.trim() || isPolishing.value) return
+  try {
+    const result = await polish(props.finalText, polishModel.value)
+    emit('update:finalText', result)
+    toast.success('润色完成')
+  } catch (err: any) {
+    toast.error(err.message || '润色失败，请稍后重试')
+  }
+}
 
 // Sync textarea value when finalText prop changes externally (e.g., from voice input)
 watch(() => props.finalText, (newVal) => {
@@ -94,6 +112,28 @@ defineExpose({ focusAndScrollToEnd, textareaRef })
     <div class="text-display__header">
       <span class="text-display__title">识别结果</span>
       <div class="text-display__actions">
+        <div class="text-display__polish-group">
+          <select
+            v-model="polishModel"
+            class="text-display__model-select"
+            :disabled="isPolishing"
+            aria-label="选择润色模型"
+          >
+            <option value="deepseek-v4-flash">V4 Flash</option>
+            <option value="deepseek-v4-pro">V4 Pro</option>
+          </select>
+          <button
+            class="text-display__btn text-display__btn--polish"
+            :disabled="!finalText.trim() || isPolishing"
+            aria-label="AI 润色文本"
+            @click="handlePolish"
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M12 2L9 12l-7 1 5 4-2 7 7-4 7 4-2-7 5-4-7-1L12 2z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <span>{{ isPolishing ? '正在润色...' : 'AI 润色' }}</span>
+          </button>
+        </div>
         <button
           class="text-display__btn text-display__btn--copy"
           :disabled="!finalText && !interimText"
@@ -184,6 +224,39 @@ defineExpose({ focusAndScrollToEnd, textareaRef })
 .text-display__actions {
   display: flex;
   gap: 0.5rem;
+  align-items: center;
+}
+
+.text-display__polish-group {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.text-display__model-select {
+  padding: 0.35rem 0.5rem;
+  font-size: 0.75rem;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  background-color: #ffffff;
+  color: #374151;
+  cursor: pointer;
+  height: 34px;
+}
+
+.text-display__model-select:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.text-display__btn--polish {
+  color: #7c3aed;
+  border-color: #7c3aed;
+}
+
+.text-display__btn--polish:hover:not(:disabled) {
+  background-color: #f5f3ff;
+  color: #6d28d9;
 }
 
 .text-display__btn {
