@@ -53,15 +53,25 @@ if not exist "backend\.env" (
 )
 
 :: 启动后端（新窗口，带 conda 激活）
-echo [后端] 启动 FastAPI 服务...
+echo [Whisper] 启动 FastAPI 服务...
 if exist "%USERPROFILE%\anaconda3\Scripts\activate.bat" (
-    start "Voice-Input-Backend" cmd /k "call %USERPROFILE%\anaconda3\Scripts\activate.bat && cd backend && python -m uvicorn app.main:app --reload"
+    start "Whisper-Proxy" cmd /k "call %USERPROFILE%\anaconda3\Scripts\activate.bat && cd backend && python -m uvicorn app.main:app --reload"
 ) else (
-    start "Voice-Input-Backend" cmd /k "cd backend && python -m uvicorn app.main:app --reload"
+    start "Whisper-Proxy" cmd /k "cd backend && python -m uvicorn app.main:app --reload"
 )
 
 :: 等待后端启动
 timeout /t 2 /nobreak >nul
+
+:: 启动 Go 用户服务
+where go >nul 2>nul
+if %errorlevel% equ 0 (
+    echo [用户服务] 启动 Go 用户服务...
+    start "User-Service" cmd /k "cd backend\user-service && go run ."
+    timeout /t 2 /nobreak >nul
+) else (
+    echo [提示] 未检测到 Go, 跳过用户服务启动
+)
 
 :: 启动前端
 echo [前端] 启动 Vite 开发服务器...
@@ -74,7 +84,8 @@ echo.
 echo ========================================
 echo   启动完成!
 echo   前端 - http://localhost:5173
-echo   后端 - http://localhost:8000
+echo   Whisper代理 - http://localhost:8000
+echo   用户服务 - http://localhost:8080
 echo   API文档 - http://localhost:8000/docs
 echo ========================================
 echo.

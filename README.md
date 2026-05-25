@@ -14,27 +14,30 @@
 - 📜 **历史记录** — 自动保存识别会话，支持回溯和恢复
 - 🛡️ **错误处理** — 优雅降级，网络异常时自动建议切换引擎
 - 📱 **响应式布局** — 适配 320px-1920px 视口宽度
+- 👤 **用户系统** — Go 微服务提供注册/登录（JWT 认证），支持多设备配置云同步
+- ☁️ **配置云同步** — 登录后快捷键、自定义指令等配置自动同步到云端
 
 ## 技术架构
 
 ```
-┌─────────────────────────────────────┐
-│     Frontend (Vue 3 + Vite)         │
-│     部署: Vercel / 本地开发          │
-├─────────────────────────────────────┤
-│  Components → Composables → Store   │
-│  Web Speech API (浏览器原生)         │
-│  HTTP Client → /api proxy           │
-└──────────────┬──────────────────────┘
-               │ HTTPS
-┌──────────────▼──────────────────────┐
-│     Backend (Python FastAPI)        │
-│     部署: Railway / 本地开发         │
-├─────────────────────────────────────┤
-│  /api/transcribe → OpenAI Whisper   │
-│  /api/health → 健康检查              │
-│  Rate Limiter + CORS                │
-└─────────────────────────────────────┘
+┌─────────────────────────────────────────┐
+│       Frontend (Vue 3 + Vite)           │
+│       部署: Vercel / 本地开发            │
+├─────────────────────────────────────────┤
+│  Components → Composables → Store       │
+│  Web Speech API (浏览器原生)             │
+│  HTTP Client → /api proxy               │
+└────────┬────────────────┬───────────────┘
+         │                │
+         │ :8000          │ :8080
+┌────────▼────────┐  ┌───▼───────────────┐
+│ Whisper Proxy   │  │ User Service (Go) │
+│ (Python FastAPI)│  │ JWT + SQLite      │
+├─────────────────┤  ├───────────────────┤
+│ /api/transcribe │  │ /api/auth/*       │
+│ /api/health     │  │ /api/user/config  │
+│ Rate Limiter    │  │ bcrypt + JWT      │
+└─────────────────┘  └───────────────────┘
 ```
 
 ## 快速开始
@@ -67,7 +70,8 @@ pip install -r requirements.txt
 
 - Node.js >= 18
 - Python >= 3.10
-- 支持 Web Speech API 的浏览器（Chrome / Edge）
+- Go >= 1.21（用于用户服务）
+- 支持 Web Speech API 的浏览器（Chrome）
 
 ### 前端
 
@@ -93,6 +97,15 @@ uvicorn app.main:app --reload
 
 后端启动在 http://localhost:8000，前端开发服务器会自动代理 `/api` 请求。
 
+### Go 用户服务（可选，用于多设备配置同步）
+
+```bash
+cd backend/user-service
+go run .
+```
+
+用户服务启动在 http://localhost:8080，提供注册/登录和配置云同步功能。
+
 ## 项目结构
 
 ```
@@ -104,7 +117,8 @@ uvicorn app.main:app --reload
 │   │   │   ├── EngineSelector.vue     # 引擎切换选择器
 │   │   │   ├── HotkeySettings.vue     # 快捷键设置
 │   │   │   ├── StatusIndicator.vue    # 录音状态指示器
-│   │   │   ├── CommandReference.vue   # 语音指令参考
+│   │   │   ├── CommandSettings.vue    # 语音指令管理（内置 + 自定义）
+│   │   │   ├── LoginPanel.vue         # 登录/注册面板
 │   │   │   ├── HistoryPanel.vue       # 历史记录面板
 │   │   │   ├── Toast.vue             # Toast 通知
 │   │   │   └── ToastContainer.vue    # Toast 容器
@@ -114,7 +128,9 @@ uvicorn app.main:app --reload
 │   │   │   ├── useWhisper.ts          # Whisper API 调用
 │   │   │   ├── useHotkey.ts           # 快捷键管理
 │   │   │   ├── usePunctuation.ts      # 智能标点
-│   │   │   ├── useVoiceCommands.ts    # 语音指令
+│   │   │   ├── useVoiceCommands.ts    # 语音指令（内置 + 自定义）
+│   │   │   ├── useAuth.ts            # 用户认证（JWT）
+│   │   │   ├── useConfigSync.ts      # 配置云同步
 │   │   │   └── useToast.ts           # Toast 通知
 │   │   ├── stores/              # Pinia 状态管理
 │   │   │   └── app.ts
@@ -126,12 +142,19 @@ uvicorn app.main:app --reload
 │   │       └── speech-recognition.d.ts
 │   ├── vite.config.ts
 │   └── package.json
-├── backend/                     # Python FastAPI 后端
-│   ├── app/
+├── backend/                     # 后端服务
+│   ├── app/                     # Python Whisper 代理
 │   │   ├── main.py                    # 应用入口 + 路由注册
 │   │   ├── config.py                  # 环境变量配置
 │   │   ├── routers/transcribe.py      # 转写端点
 │   │   └── middleware/rate_limit.py   # 速率限制
+│   ├── user-service/            # Go 用户微服务
+│   │   ├── main.go                    # 入口，路由注册
+│   │   ├── handler/auth.go            # 注册/登录
+│   │   ├── handler/config.go          # 配置 CRUD
+│   │   ├── middleware/jwt.go          # JWT 认证中间件
+│   │   ├── model/user.go             # 用户模型 + SQLite
+│   │   └── go.mod
 │   ├── requirements.txt
 │   └── .env.example
 ├── README.md
@@ -140,10 +163,22 @@ uvicorn app.main:app --reload
 
 ## API 文档
 
+### Whisper 代理（Python，端口 8000）
+
 | 方法 | 路径 | 说明 | 响应 |
 |------|------|------|------|
 | GET | /api/health | 健康检查 | `{"status":"ok","whisper_available":true}` |
 | POST | /api/transcribe | 音频转文字 | `{"text":"识别结果","duration":1.5}` |
+
+### 用户服务（Go，端口 8080）
+
+| 方法 | 路径 | 说明 | 认证 |
+|------|------|------|------|
+| POST | /api/auth/register | 用户注册 | 无 |
+| POST | /api/auth/login | 用户登录（返回 JWT） | 无 |
+| GET | /api/user/config | 获取用户配置 | Bearer Token |
+| PUT | /api/user/config | 保存用户配置 | Bearer Token |
+| GET | /api/health | 健康检查 | 无 |
 
 后端启动后访问 http://localhost:8000/docs 查看完整 Swagger 文档。
 
@@ -159,7 +194,7 @@ uvicorn app.main:app --reload
 | Vite | ^8.0.12 |
 | TypeScript | ~6.0.2 |
 
-### 后端
+### 后端（Python Whisper 代理）
 | 依赖 | 版本 |
 |------|------|
 | FastAPI | 0.115.0 |
@@ -168,6 +203,15 @@ uvicorn app.main:app --reload
 | python-multipart | 0.0.12 |
 | SlowAPI | 0.1.9 |
 | python-dotenv | 1.0.1 |
+
+### 后端（Go 用户服务）
+| 依赖 | 用途 |
+|------|------|
+| go-chi/chi | 路由框架 |
+| go-chi/cors | CORS 中间件 |
+| golang-jwt/jwt | JWT 认证 |
+| golang.org/x/crypto | bcrypt 密码哈希 |
+| modernc.org/sqlite | 纯 Go SQLite 驱动 |
 
 ## 部署
 
@@ -180,21 +224,11 @@ uvicorn app.main:app --reload
    - `VITE_API_BASE_URL` = 你的后端生产 URL（如 `https://your-backend.railway.app`）
 5. 点击 Deploy
 
-### 后端部署（Railway）
-
-1. 在 [Railway](https://railway.app) 创建新项目，连接 GitHub 仓库
-2. 设置 Root Directory 为 `backend`
-3. 在 Variables 中添加：
-   - `OPENAI_API_KEY` = 你的 OpenAI API Key
-   - `ALLOWED_ORIGINS` = 你的 Vercel 前端域名（如 `https://your-app.vercel.app`）
-   - `RATE_LIMIT` = `10/minute`
-4. Railway 会自动检测 Python 项目并部署
 
 ### 部署后验证
 
 - 访问 Vercel 前端 URL，确认页面正常加载
 - 使用 Web Speech 模式录音，验证基础功能
-- 切换到 Whisper 模式，验证后端连通性
 - 检查浏览器控制台无 CORS 错误
 
 ## 开发说明
