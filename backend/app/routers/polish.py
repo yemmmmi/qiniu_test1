@@ -58,6 +58,10 @@ async def polish_text(request: Request, body: PolishRequest):
             ],
             temperature=0.3,
             max_tokens=2000,
+            extra_body={
+                "thinking": {"type": "disabled"},
+                "search": {"enabled": False},
+            },
         )
 
         polished = response.choices[0].message.content.strip()
