@@ -8,3 +8,4 @@ export { useVoiceCommands, processCommands, deleteLastSegment, COMMAND_MAP, COMM
 export { useToast } from './useToast'
 export { useAuth } from './useAuth'
 export { useConfigSync, syncOnLogin, syncToRemote } from './useConfigSync'
+export { usePolish } from './usePolish'
