@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { getKeyDisplayName, setHotkeyListeningDisabled } from '../composables/useHotkey'
+import { useAuth } from '../composables/useAuth'
+import { syncToRemote } from '../composables/useConfigSync'
 
 const props = defineProps<{
   currentHotkey: string
@@ -35,6 +37,12 @@ function handleKeyDown(event: KeyboardEvent) {
   isListening.value = false
   setHotkeyListeningDisabled(false)
   emit('update', event.code)
+
+  // 登录状态下同步到远端
+  const { isLoggedIn } = useAuth()
+  if (isLoggedIn.value) {
+    syncToRemote()
+  }
 }
 
 function cancelListening() {

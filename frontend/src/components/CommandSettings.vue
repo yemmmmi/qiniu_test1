@@ -10,6 +10,8 @@ import {
   getCustomCommands,
   type CommandActionType,
 } from '../composables/useVoiceCommands'
+import { useAuth } from '../composables/useAuth'
+import { syncToRemote } from '../composables/useConfigSync'
 
 const isExpanded = ref(false)
 
@@ -108,10 +110,21 @@ function handleAdd() {
   newKeyword.value = ''
   newInsertText.value = ''
   newActionType.value = 'insert'
+
+  // 登录状态下同步到远端
+  const { isLoggedIn } = useAuth()
+  if (isLoggedIn.value) {
+    syncToRemote()
+  }
 }
 
 function handleDelete(keyword: string) {
   removeCustomCommand(keyword)
+  // 登录状态下同步到远端
+  const { isLoggedIn } = useAuth()
+  if (isLoggedIn.value) {
+    syncToRemote()
+  }
 }
 
 function handleEdit(cmd: { keyword: string; actionType: CommandActionType; insertText: string }) {
@@ -148,6 +161,12 @@ function handleEditSave() {
   }
 
   editingKeyword.value = null
+
+  // 登录状态下同步到远端
+  const { isLoggedIn } = useAuth()
+  if (isLoggedIn.value) {
+    syncToRemote()
+  }
 }
 
 function handleEditCancel() {

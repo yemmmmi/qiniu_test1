@@ -2,6 +2,7 @@
 import { ref, computed } from 'vue'
 import { useAuth } from '../composables/useAuth'
 import { useToast } from '../composables/useToast'
+import { syncOnLogin } from '../composables/useConfigSync'
 
 const { isLoggedIn, currentUser, login, register, logout } = useAuth()
 const toast = useToast()
@@ -64,6 +65,8 @@ async function handleLogin() {
     toast.success('登录成功')
     resetForm()
     isOpen.value = false
+    // 登录后拉取远端配置
+    await syncOnLogin()
   } catch (e: unknown) {
     errorMsg.value = e instanceof Error ? e.message : '登录失败'
   } finally {
