@@ -17,7 +17,74 @@ const CHINESE_PUNCTUATION = /[。，！？、；：""''（）《》【】…—�
 const QUESTION_TONE_WORDS = /[吗呢吧]$/
 
 /** 停顿阈值（毫秒）：超过此值视为句子结束 */
-const SENTENCE_PAUSE_THRESHOLD = 1500
+const SENTENCE_PAUSE_THRESHOLD = 800
+
+/** 常见连接词，在其前面断句 */
+const CONJUNCTIONS = /(.{4,}?)(然后|但是|所以|因为|接下来|不过|而且|或者|如果|虽然|另外|同时|最后|首先|其次)/g
+
+/** 句尾助词后跟新内容，可断句 */
+const CLAUSE_BREAK = /([了的着过])([\u4e00-\u9fa5]{8,})/g
+
+/** 最大无标点长度（兜底） */
+const MAX_UNPUNCTUATED_LENGTH = 30
+
+/**
+ * 智能断句后处理
+ * 对长文本在合理位置插入逗号，避免一整段无标点
+ * @param text - 原始识别文本
+ * @returns 断句后的文本
+ */
+export function postProcessText(text: string): string {
+  if (!text || text.length < 10) return text
+
+  // 如果已经有标点，不处理
+  if (/[。，！？、；：]/.test(text)) return text
+
+  let result = text
+
+  // 策略 1：在连接词前插入逗号
+  result = result.replace(CONJUNCTIONS, '$1，$2')
+
+  // 策略 2：助词后跟长内容时断句
+  result = result.replace(CLAUSE_BREAK, '$1，$2')
+
+  // 策略 3：兜底 — 如果仍有超长无标点段，强制断句
+  const segments = result.split(/[。，！？、；：]/)
+  if (segments.some(seg => seg.length > MAX_UNPUNCTUATED_LENGTH)) {
+    // 对超长段按每 15-20 字找合适位置断开
+    result = breakLongSegments(result)
+  }
+
+  return result
+}
+
+/**
+ * 对超长无标点段强制断句
+ */
+function breakLongSegments(text: string): string {
+  let result = ''
+  let count = 0
+
+  for (let i = 0; i < text.length; i++) {
+    const char = text[i]
+    result += char
+    count++
+
+    // 遇到已有标点，重置计数
+    if (/[。，！？、；：]/.test(char)) {
+      count = 0
+      continue
+    }
+
+    // 超过 25 字时，在"的""了""着""过""是""有"后断开
+    if (count >= 25 && /[的了着过是有]/.test(char) && i < text.length - 1) {
+      result += '，'
+      count = 0
+    }
+  }
+
+  return result
+}
 
 /**
  * 处理标点插入
@@ -87,7 +154,9 @@ export function usePunctuation() {
    */
   function addPunctuation(text: string): string {
     const timeSinceLastResult = getTimeSinceLastResult()
-    const result = processPunctuation(text, timeSinceLastResult)
+    // 先做智能断句后处理，再加末尾标点
+    const processed = postProcessText(text)
+    const result = processPunctuation(processed, timeSinceLastResult)
     markResultTime()
     return result
   }
@@ -105,5 +174,6 @@ export function usePunctuation() {
     getTimeSinceLastResult,
     reset,
     processPunctuation,
+    postProcessText,
   }
 }
